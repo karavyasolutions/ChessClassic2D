@@ -1,4 +1,4 @@
-package com.example.chess_game
+package com.ajay.chess
 
 import io.flutter.embedding.android.FlutterActivity
 

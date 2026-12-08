@@ -1,7 +1,22 @@
 # Chess App – Technical Proposal & Implementation Plan
 
-Status: **Draft for review** · Date: 2026-12-07
+Status: **Approved 2026-12-07** (decisions in §0) · Phase 1 complete — see `docs/reports/PHASE_1_REPORT.md`
 Sources: `chess.md` (requirements), `../Chess_Game_Plan.pdf` (product/design spec, 11 pages, 15 screen mockups)
+
+---
+
+## 0. Approved decisions (2026-12-07)
+
+| Topic | Decision |
+|---|---|
+| Licence | **Option B**: closed source. `bishop` (MIT) for rules + own Dart engine, each behind its own interface |
+| App identity | Application ID `com.ajay.chess`, display name `Chess` (personal project) |
+| Two Players | Opens New Game with difficulty (and colour) hidden; offers "rotate board after each move" |
+| Undo | Beginner and Easy only (Two Players: allowed) |
+| Hints | Unlimited Beginner/Easy, 3 per game Medium, none Hard |
+| Privacy policy | In-app placeholder now; hosted URL needed before Play release (**reminder at Phase 8**) |
+| Git | Local repo, commit per phase, **no push without permission** |
+| Testing | Android is the target; Chrome (Flutter web) used for development UI checks |
 
 ---
 
@@ -65,7 +80,7 @@ Linking any GPL package into the app makes the whole app GPL: you must publish t
 
 **Either way** the architecture puts rules and engine behind interfaces (`ChessRules`, `ChessEngine`), so switching later is a contained change.
 
-👉 **Needed from you / your senior: A or B?**
+✅ **Decided: Option B.**
 
 ---
 
