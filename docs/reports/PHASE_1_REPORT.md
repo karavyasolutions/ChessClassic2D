@@ -1,6 +1,6 @@
 # Phase 1 Report – Project Setup and Design Foundation
 
-Date: 2026-12-08 · Status: **Complete, with one open item** (Android build blocked by disk space, see Issues)
+Date: 2026-12-08 · Status: **Complete** (Android build verified 2026-12-08)
 
 ## Features completed
 
@@ -78,16 +78,19 @@ Removed: `cupertino_icons` (unused). Considered and rejected: `flutter_launcher_
 | Home pinned to top on tablet / scrolled on small phone | Vertically centred; compact spacing under 700 px height |
 | `flutter_launcher_icons` downgraded runtime libraries | Replaced by own icon script |
 
-## Open issue
+## Android build (resolved)
 
-**Android APK build could not be completed on this machine: the disk is 98% full (≈2.7 GB free).** Android's build tools need NDK 28.2 (~2–3 GB unpacked, plus the download) even for apps without native code. Both installed NDK folders (28.2 and 30.0) were incomplete installs. During one attempt the disk reached 100%; I removed the partial NDK download and the project's build output (both created by the build) to restore the space. The Gradle config changes are minimal and standard (namespace/applicationId only), but **they are not yet verified by a real Android build.**
+The Android build was first blocked by low disk space (≈2.7 GB free; the build tools need NDK 28.2 even without native code). After disk space was freed, NDK 28.2.13676358 was installed and `flutter build apk --debug` succeeded (2026-12-08, ~4.7 min first build). APK check with `aapt dump badging`:
 
-To fix: free about 6 GB or more (for example, old Gradle caches `~/.gradle/caches`, about 4 GB), then run
-`~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "ndk;28.2.13676358"` and `flutter build apk --debug`.
+- package `com.ajay.chess`, versionName 1.0.0 (versionCode 1)
+- label `Chess`, launch activity `com.ajay.chess.MainActivity`
+- minSdk 24, targetSdk 36, compileSdk 36
+
+Not yet run on a physical device or emulator (none connected).
 
 ## Remaining work
 
-- Verify the Android build (after freeing disk).
+- Run the APK on a phone or emulator (none connected yet).
 - Phase 2 placeholders listed above.
 - Final logo + launcher icon (from you) — Phase 8.
 - Privacy policy hosting — **reminder before Play release.**
