@@ -81,6 +81,7 @@ class GameConfig {
     this.difficulty,
     this.humanSide = Side.white,
     this.autoFlip = false,
+    this.startFen,
   }) : assert(mode == GameMode.twoPlayers || difficulty != null,
             'Computer games need a difficulty');
 
@@ -96,6 +97,9 @@ class GameConfig {
 
   /// Two players: rotate the board after every move.
   final bool autoFlip;
+
+  /// Position to start from; `null` = the standard starting position.
+  final String? startFen;
 
   bool get vsComputer => mode == GameMode.computer;
 }

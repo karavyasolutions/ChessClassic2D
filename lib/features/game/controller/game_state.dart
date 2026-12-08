@@ -1,0 +1,111 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../chess/models/board_position.dart';
+import '../../../chess/models/chess_move.dart';
+import '../../../chess/models/game_outcome.dart';
+import '../../../chess/models/piece.dart';
+import '../../../chess/models/square.dart';
+import '../../../core/constants/game_options.dart';
+
+/// A pawn move waiting for the player to pick the promotion piece.
+@immutable
+class PendingPromotion {
+  const PendingPromotion(this.from, this.to, this.side);
+
+  final Square from;
+  final Square to;
+  final Side side;
+}
+
+/// Immutable snapshot of a game, rebuilt after every change. Widgets read
+/// this; only [GameController] creates it.
+@immutable
+class GameState {
+  const GameState({
+    required this.config,
+    required this.board,
+    required this.turn,
+    required this.inCheck,
+    required this.history,
+    required this.legalMoves,
+    this.outcome,
+    this.selected,
+    this.promotion,
+  });
+
+  final GameConfig config;
+  final BoardPosition board;
+  final Side turn;
+
+  /// The side to move is in check.
+  final bool inCheck;
+
+  final List<MoveRecord> history;
+
+  /// Legal moves in this position, grouped by the square they start from.
+  final Map<Square, List<ChessMove>> legalMoves;
+
+  final GameOutcome? outcome;
+
+  /// Square of the piece the player has picked up.
+  final Square? selected;
+
+  final PendingPromotion? promotion;
+
+  bool get isOver => outcome != null;
+
+  MoveRecord? get lastMove => history.isEmpty ? null : history.last;
+
+  /// Square of the king in check, for the red highlight.
+  Square? get checkSquare => inCheck ? board.kingOf(turn) : null;
+
+  /// Destinations of the selected piece.
+  Set<Square> get targets =>
+      selected == null ? const {} : {for (final m in legalMoves[selected] ?? const <ChessMove>[]) m.to};
+
+  bool canMoveFrom(Square square) => legalMoves.containsKey(square);
+
+  /// Opponent pieces [side] has captured, cheapest first.
+  List<Piece> capturedBy(Side side) {
+    final pieces = [
+      for (final r in history)
+        if (r.side == side && r.captured != null) r.captured!,
+    ];
+    pieces.sort((a, b) => a.kind.index.compareTo(b.kind.index));
+    return pieces;
+  }
+
+  /// Material lead of [side] in pawns (0 if level or behind).
+  int materialLead(Side side) {
+    var balance = 0;
+    for (final piece in board.pieces.values) {
+      final value = pieceValue(piece.kind);
+      balance += piece.side == side ? value : -value;
+    }
+    return balance > 0 ? balance : 0;
+  }
+
+  static int pieceValue(PieceKind kind) => switch (kind) {
+        PieceKind.pawn => 1,
+        PieceKind.knight || PieceKind.bishop => 3,
+        PieceKind.rook => 5,
+        PieceKind.queen => 9,
+        PieceKind.king => 0,
+      };
+
+  GameState copyWith({
+    Square? Function()? selected,
+    PendingPromotion? Function()? promotion,
+  }) =>
+      GameState(
+        config: config,
+        board: board,
+        turn: turn,
+        inCheck: inCheck,
+        history: history,
+        legalMoves: legalMoves,
+        outcome: outcome,
+        selected: selected == null ? this.selected : selected(),
+        promotion: promotion == null ? this.promotion : promotion(),
+      );
+}

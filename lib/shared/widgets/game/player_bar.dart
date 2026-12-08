@@ -15,6 +15,7 @@ class PlayerBar extends StatelessWidget {
     this.isComputer = false,
     this.active = false,
     this.captured = const [],
+    this.materialLead = 0,
     this.clock,
     this.trailing,
   });
@@ -28,6 +29,9 @@ class PlayerBar extends StatelessWidget {
 
   /// Opponent pieces this player has captured.
   final List<Piece> captured;
+
+  /// Material advantage in pawns, shown as "+N" (0 = not ahead).
+  final int materialLead;
 
   /// Remaining time, or `null` for untimed games.
   final Duration? clock;
@@ -64,12 +68,18 @@ class PlayerBar extends StatelessWidget {
                 Text(name, style: AppTextStyles.sectionLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
                 SizedBox(
                   height: 18,
-                  child: captured.isEmpty
+                  child: captured.isEmpty && materialLead == 0
                       ? null
                       : ListView(
+                          key: const ValueKey('captured'),
                           scrollDirection: Axis.horizontal,
                           children: [
                             for (final p in captured) PieceView(piece: p, size: 18),
+                            if (materialLead > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(left: AppSpacing.xs),
+                                child: Text('+$materialLead', style: AppTextStyles.caption),
+                              ),
                           ],
                         ),
                 ),

@@ -1,6 +1,8 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../chess/models/board_position.dart';
+import '../../../chess/models/chess_move.dart';
 import '../../../chess/models/piece.dart';
 import '../../../chess/models/square.dart';
 import '../../../core/theme/board_theme.dart';
@@ -34,14 +36,42 @@ class BoardHighlights {
   final Square? hintTo;
 
   static const none = BoardHighlights();
+
+  @override
+  bool operator ==(Object other) =>
+      other is BoardHighlights &&
+      other.selected == selected &&
+      other.lastMoveFrom == lastMoveFrom &&
+      other.lastMoveTo == lastMoveTo &&
+      other.check == check &&
+      other.hintFrom == hintFrom &&
+      other.hintTo == hintTo &&
+      other.legalTargets.length == legalTargets.length &&
+      other.legalTargets.containsAll(legalTargets);
+
+  @override
+  int get hashCode =>
+      Object.hash(selected, lastMoveFrom, lastMoveTo, check, hintFrom, hintTo, legalTargets.length);
+}
+
+/// Pieces to slide into place after a move. A new [id] starts a new
+/// animation; the board shows [movements] gliding from their start squares.
+@immutable
+class BoardMoveAnimation {
+  const BoardMoveAnimation({required this.id, required this.movements});
+
+  final int id;
+  final List<PieceMovement> movements;
 }
 
 /// A square 8x8 chessboard that sizes itself to the largest square fitting
 /// its constraints.
 ///
-/// Phase 1 renders positions and highlights. Tap / drag input is added in
-/// Phase 2 on top of [BoardGeometry], which already maps touches to squares.
-class ChessBoard extends StatelessWidget {
+/// Without callbacks it is a static picture (splash, previews). With
+/// [onSquareTap] / [onDragStart] / [onDrop] it takes tap-to-move and
+/// drag-and-drop input; every touch goes through [BoardGeometry], so input
+/// matches the drawing in both orientations.
+class ChessBoard extends StatefulWidget {
   const ChessBoard({
     super.key,
     required this.position,
@@ -50,6 +80,10 @@ class ChessBoard extends StatelessWidget {
     this.theme = BoardTheme.classic,
     this.showCoordinates = true,
     this.showBorder = true,
+    this.moveAnimation,
+    this.onSquareTap,
+    this.onDragStart,
+    this.onDrop,
   });
 
   final BoardPosition position;
@@ -58,58 +92,204 @@ class ChessBoard extends StatelessWidget {
   final BoardTheme theme;
   final bool showCoordinates;
   final bool showBorder;
+  final BoardMoveAnimation? moveAnimation;
+
+  final ValueChanged<Square>? onSquareTap;
+
+  /// Asked when a drag begins on a square; return `true` to pick the piece up.
+  final bool Function(Square square)? onDragStart;
+
+  /// A dragged piece was released over [to] (`null` = outside the board).
+  final void Function(Square from, Square? to)? onDrop;
+
+  bool get interactive => onSquareTap != null || onDragStart != null;
+
+  static const moveDuration = Duration(milliseconds: 200);
+
+  @override
+  State<ChessBoard> createState() => _ChessBoardState();
+}
+
+class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateMixin {
+  late final AnimationController _slide = AnimationController(
+    vsync: this,
+    duration: ChessBoard.moveDuration,
+  );
+  late final CurvedAnimation _curve = CurvedAnimation(parent: _slide, curve: Curves.easeOutCubic);
+
+  /// Movements currently sliding (destination squares are drawn moving).
+  List<PieceMovement> _sliding = const [];
+
+  /// The last piece the user dropped by hand: it must not slide again.
+  PieceMovement? _justDropped;
+
+  Square? _dragFrom;
+  Offset? _dragPoint;
+  Square? _dragOver;
+
+  @override
+  void didUpdateWidget(ChessBoard old) {
+    super.didUpdateWidget(old);
+    final animation = widget.moveAnimation;
+    if (animation != null && animation.id != old.moveAnimation?.id) {
+      final toSlide = animation.movements.where((m) => m != _justDropped).toList();
+      _justDropped = null;
+      if (toSlide.isNotEmpty) {
+        _sliding = toSlide;
+        _slide.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _slide.dispose();
+    super.dispose();
+  }
+
+  void _endDrag(BoardGeometry geometry) {
+    final from = _dragFrom;
+    final over = _dragPoint == null ? null : geometry.squareAt(_dragPoint!);
+    setState(() {
+      _dragFrom = null;
+      _dragPoint = null;
+      _dragOver = null;
+    });
+    if (from == null) return;
+    if (over != null && over != from) _justDropped = PieceMovement(from, over);
+    widget.onDrop?.call(from, over);
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxSide = constraints.biggest.shortestSide;
-        final border = showBorder ? (maxSide / 160).clamp(1.0, 3.0) : 0.0;
+        final border = widget.showBorder ? (maxSide / 160).clamp(1.0, 3.0) : 0.0;
         // Whole-pixel square size keeps every square identical.
         final squareSize = ((maxSide - border * 2) / 8).floorToDouble();
         final boardSize = squareSize * 8;
-        final geometry = BoardGeometry(size: boardSize, orientation: orientation);
+        final geometry = BoardGeometry(size: boardSize, orientation: widget.orientation);
+
+        Widget board = SizedBox.square(
+          dimension: boardSize,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _BoardPainter(
+                      geometry: geometry,
+                      theme: widget.theme,
+                      highlights: widget.highlights,
+                      occupied: widget.position.pieces.keys.toSet(),
+                      showCoordinates: widget.showCoordinates,
+                      dragOver: _dragOver,
+                    ),
+                  ),
+                ),
+              ),
+              ..._pieces(geometry),
+              if (_dragFrom != null && _dragPoint != null) _floatingPiece(geometry),
+            ],
+          ),
+        );
+
+        if (widget.interactive) board = _withInput(board, geometry);
 
         return Center(
           child: Container(
             padding: EdgeInsets.all(border),
-            color: showBorder ? theme.border : null,
-            child: SizedBox.square(
-              dimension: boardSize,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _BoardPainter(
-                          geometry: geometry,
-                          theme: theme,
-                          highlights: highlights,
-                          occupied: position.pieces.keys.toSet(),
-                          showCoordinates: showCoordinates,
-                        ),
-                      ),
-                    ),
-                  ),
-                  for (final entry in position.pieces.entries)
-                    Positioned.fromRect(
-                      key: ValueKey('${entry.key.name}-${entry.value.fenChar}'),
-                      rect: geometry.rectOf(entry.key),
-                      child: Padding(
-                        padding: EdgeInsets.all(squareSize * 0.04),
-                        child: PieceView(
-                          piece: entry.value,
-                          size: squareSize,
-                          set: theme.pieceSet,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            color: widget.showBorder ? widget.theme.border : null,
+            child: board,
           ),
         );
       },
+    );
+  }
+
+  Widget _withInput(Widget board, BoardGeometry geometry) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      // The piece follows the finger from the touch point, not from where
+      // the drag slop was exceeded.
+      dragStartBehavior: DragStartBehavior.down,
+      onTapUp: (d) {
+        final square = geometry.squareAt(d.localPosition);
+        if (square != null) widget.onSquareTap?.call(square);
+      },
+      onPanStart: (d) {
+        final square = geometry.squareAt(d.localPosition);
+        if (square == null || widget.position[square] == null) return;
+        if (!(widget.onDragStart?.call(square) ?? false)) return;
+        setState(() {
+          _dragFrom = square;
+          _dragPoint = d.localPosition;
+          _dragOver = square;
+        });
+      },
+      onPanUpdate: (d) {
+        if (_dragFrom == null) return;
+        final over = geometry.squareAt(d.localPosition);
+        setState(() {
+          _dragPoint = d.localPosition;
+          _dragOver = over;
+        });
+      },
+      onPanEnd: (_) => _endDrag(geometry),
+      onPanCancel: () {
+        if (_dragFrom != null) _endDrag(geometry);
+      },
+      child: board,
+    );
+  }
+
+  Iterable<Widget> _pieces(BoardGeometry geometry) sync* {
+    final inset = geometry.squareSize * 0.04;
+    for (final entry in widget.position.pieces.entries) {
+      final square = entry.key;
+      final piece = PieceView(piece: entry.value, size: geometry.squareSize, set: widget.theme.pieceSet);
+      final key = ValueKey('${square.name}-${entry.value.fenChar}');
+      final sliding = _sliding.where((m) => m.to == square).firstOrNull;
+
+      if (sliding != null && _slide.isAnimating) {
+        final begin = geometry.rectOf(sliding.from);
+        final end = geometry.rectOf(square);
+        yield AnimatedBuilder(
+          key: key,
+          animation: _curve,
+          builder: (context, child) => Positioned.fromRect(
+            rect: Rect.lerp(begin, end, _curve.value)!.deflate(inset),
+            child: child!,
+          ),
+          child: piece,
+        );
+      } else {
+        yield Positioned.fromRect(
+          key: key,
+          rect: geometry.rectOf(square).deflate(inset),
+          // The piece being dragged leaves a faint ghost behind.
+          child: Opacity(opacity: square == _dragFrom ? 0.3 : 1, child: piece),
+        );
+      }
+    }
+  }
+
+  Widget _floatingPiece(BoardGeometry geometry) {
+    final piece = widget.position[_dragFrom!]!;
+    // Larger than a square and lifted above the finger so it stays visible.
+    final size = geometry.squareSize * 1.5;
+    final center = _dragPoint! - Offset(0, geometry.squareSize * 0.35);
+    return Positioned(
+      left: center.dx - size / 2,
+      top: center.dy - size / 2,
+      width: size,
+      height: size,
+      child: IgnorePointer(
+        child: PieceView(piece: piece, size: size, set: widget.theme.pieceSet),
+      ),
     );
   }
 }
@@ -121,6 +301,7 @@ class _BoardPainter extends CustomPainter {
     required this.highlights,
     required this.occupied,
     required this.showCoordinates,
+    this.dragOver,
   });
 
   final BoardGeometry geometry;
@@ -128,6 +309,7 @@ class _BoardPainter extends CustomPainter {
   final BoardHighlights highlights;
   final Set<Square> occupied;
   final bool showCoordinates;
+  final Square? dragOver;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -175,6 +357,17 @@ class _BoardPainter extends CustomPainter {
         canvas.drawCircle(rect.center, s * 0.16, dot);
       }
     }
+
+    // Square under a dragged piece.
+    if (dragOver != null) {
+      canvas.drawRect(
+        geometry.rectOf(dragOver!).deflate(s * 0.04),
+        Paint()
+          ..color = theme.dragTarget
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s * 0.08,
+      );
+    }
   }
 
   void _paintCoordinates(Canvas canvas, double s) {
@@ -214,6 +407,7 @@ class _BoardPainter extends CustomPainter {
       old.theme != theme ||
       old.highlights != highlights ||
       old.showCoordinates != showCoordinates ||
+      old.dragOver != dragOver ||
       !_setEquals(old.occupied, occupied);
 
   static bool _setEquals(Set<Square> a, Set<Square> b) => a.length == b.length && a.containsAll(b);

@@ -20,6 +20,7 @@ class BoardTheme {
     this.legalMove = const Color(0xFF27BB79),
     this.hint = const Color(0xAA2695F0),
     this.border = const Color(0xFFB9B3DE),
+    this.dragTarget = const Color(0xE6FFFFFF),
   });
 
   final String id;
@@ -36,6 +37,9 @@ class BoardTheme {
   final Color legalMove;
   final Color hint;
   final Color border;
+
+  /// Outline of the square under a dragged piece.
+  final Color dragTarget;
 
   Color labelOn(bool lightSquare) => lightSquare ? darkSquare : this.lightSquare;
 
