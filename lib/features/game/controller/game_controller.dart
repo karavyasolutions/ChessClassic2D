@@ -17,6 +17,7 @@ import '../../../chess/rules/chess_rules.dart';
 import '../../../chess/rules/draw_rules.dart';
 import '../../../core/constants/game_options.dart';
 import '../../../core/services/haptics_service.dart';
+import '../../../core/services/sound_service.dart';
 import 'game_state.dart';
 
 /// The rules implementation used by the whole app. Replace the library by
@@ -357,12 +358,19 @@ class GameController extends Notifier<GameState> {
     state = _snapshot();
 
     final haptics = ref.read(hapticsProvider);
-    if (record.givesCheck || state.isOver) {
+    final sounds = ref.read(soundsProvider);
+    if (state.isOver) {
       haptics.alert();
+      sounds.play(_endSound(state.outcome!));
+    } else if (record.givesCheck) {
+      haptics.alert();
+      sounds.play(GameSound.check);
     } else if (record.isCapture) {
       haptics.capture();
+      sounds.play(GameSound.capture);
     } else {
       haptics.move();
+      sounds.play(GameSound.move);
     }
     _maybeComputerMove();
   }
@@ -403,6 +411,16 @@ class GameController extends Notifier<GameState> {
     _hint = null;
     state = _snapshot();
     ref.read(hapticsProvider).alert();
+    ref.read(soundsProvider).play(_endSound(outcome));
+  }
+
+  /// Victory fanfare when the person holding the phone wins (or anyone wins
+  /// a two-player game), a falling figure when the computer wins.
+  GameSound _endSound(GameOutcome outcome) {
+    final winner = outcome.winner;
+    if (winner == null) return GameSound.draw;
+    if (config.vsComputer && winner != config.humanSide) return GameSound.lose;
+    return GameSound.win;
   }
 
   // --------------------------------------------------------------- engine

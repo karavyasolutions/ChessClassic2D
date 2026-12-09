@@ -26,12 +26,19 @@ class LiveClock extends StatefulWidget {
 class _LiveClockState extends State<LiveClock> {
   Timer? _ticker;
 
+  /// What is on screen, so ticks that change nothing don't rebuild.
+  String? _shown;
+  bool? _shownActive;
+
   @override
   void initState() {
     super.initState();
     _ticker = Timer.periodic(LiveClock.refresh, (_) {
-      // Only the running side's display changes.
-      if (widget.clock.runningSide == widget.side) setState(() {});
+      final text = formatClock(widget.clock.remaining(widget.side));
+      final active = widget.clock.runningSide == widget.side;
+      // Rebuild only when the text or the running state changes: about
+      // once a second, ten times a second only in the last 10 seconds.
+      if (text != _shown || active != _shownActive) setState(() {});
     });
   }
 
@@ -43,9 +50,10 @@ class _LiveClockState extends State<LiveClock> {
 
   @override
   Widget build(BuildContext context) {
-    return ClockDisplay(
-      remaining: widget.clock.remaining(widget.side),
-      active: widget.clock.runningSide == widget.side,
-    );
+    final remaining = widget.clock.remaining(widget.side);
+    _shown = formatClock(remaining);
+    _shownActive = widget.clock.runningSide == widget.side;
+    // Own layer: the clock's repaints don't repaint the board or bars.
+    return RepaintBoundary(child: ClockDisplay(remaining: remaining, active: _shownActive!));
   }
 }

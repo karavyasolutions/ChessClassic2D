@@ -152,6 +152,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                         : BoardMoveAnimation(
                                             id: game.history.length,
                                             movements: lastMove.movements,
+                                            captured: lastMove.captured,
+                                            capturedOn: lastMove.capturedOn,
                                           ),
                                     onSquareTap: (square) => promotion != null
                                         ? controller.cancelPromotion()

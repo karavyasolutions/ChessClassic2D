@@ -12,6 +12,7 @@ import '../../features/review/screens/review_screen.dart';
 import '../../features/settings/screens/privacy_policy_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/splash/screens/splash_screen.dart';
+import '../../shared/widgets/not_found_screen.dart';
 import '../constants/game_options.dart';
 import 'routes.dart';
 
@@ -47,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 GoRouter createAppRouter() => GoRouter(
   initialLocation: Routes.splash,
+  errorPageBuilder: (context, state) => _page(state, const NotFoundScreen()),
   routes: [
     _route(Routes.splash, (_) => const SplashScreen()),
     _route(Routes.home, (_) => const HomeScreen()),

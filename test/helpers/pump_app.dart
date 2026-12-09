@@ -1,6 +1,7 @@
 import 'package:chess_game/app.dart';
 import 'package:chess_game/chess/engine/chess_engine.dart';
 import 'package:chess_game/chess/rules/bishop_rules.dart';
+import 'package:chess_game/core/services/sound_service.dart';
 import 'package:chess_game/features/game/controller/game_controller.dart';
 import 'package:chess_game/features/settings/providers/settings_providers.dart';
 import 'package:flutter/widgets.dart';
@@ -53,6 +54,21 @@ class FakeEngine implements ChessEngine {
   void dispose() {}
 }
 
+/// Records sounds instead of playing them.
+class FakeSoundPlayer implements SoundPlayer {
+  final List<GameSound> played = [];
+  bool preloaded = false;
+
+  @override
+  Future<void> preload() async => preloaded = true;
+
+  @override
+  void play(GameSound sound) => played.add(sound);
+
+  @override
+  void dispose() {}
+}
+
 /// Boots the full app (router, theme, providers) with mocked storage and
 /// waits past the splash screen.
 Future<ProviderContainer> pumpChessApp(
@@ -61,6 +77,7 @@ Future<ProviderContainer> pumpChessApp(
   Size size = TestScreens.phone,
   bool skipSplash = true,
   FakeEngine? engine,
+  FakeSoundPlayer? sounds,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -75,6 +92,7 @@ Future<ProviderContainer> pumpChessApp(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sharedPrefs),
         chessEngineProvider.overrideWithValue(engine ?? FakeEngine()),
+        soundPlayerProvider.overrideWithValue(sounds ?? FakeSoundPlayer()),
         clockTimeSourceProvider.overrideWithValue(testTime.call),
         minThinkTimeProvider.overrideWithValue(const Duration(milliseconds: 50)),
       ],

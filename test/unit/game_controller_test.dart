@@ -5,28 +5,34 @@ import 'package:chess_game/chess/models/game_outcome.dart';
 import 'package:chess_game/chess/models/piece.dart';
 import 'package:chess_game/chess/models/square.dart';
 import 'package:chess_game/core/constants/game_options.dart';
+import 'package:chess_game/core/services/sound_service.dart';
 import 'package:chess_game/features/game/controller/game_controller.dart';
 import 'package:chess_game/features/settings/providers/settings_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/pump_app.dart' show FakeSoundPlayer;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late ProviderContainer container;
   late _ControlledEngine engine;
+  late FakeSoundPlayer sounds;
   var now = Duration.zero;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({'settings.vibration': false});
     final prefs = await SharedPreferences.getInstance();
     engine = _ControlledEngine();
+    sounds = FakeSoundPlayer();
     now = Duration.zero;
     container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         chessEngineProvider.overrideWithValue(engine),
+        soundPlayerProvider.overrideWithValue(sounds),
         clockTimeSourceProvider.overrideWithValue(() => now),
         minThinkTimeProvider.overrideWithValue(Duration.zero),
       ],
@@ -308,6 +314,52 @@ void main() {
     test('untimed games have no clock', () {
       final (c, _) = open(config());
       expect(c.clock, isNull);
+    });
+  });
+
+  group('sounds', () {
+    void play(GameController c, List<(String, String)> moves) {
+      for (final (from, to) in moves) {
+        c.tapSquare(sq(from));
+        c.tapSquare(sq(to));
+      }
+    }
+
+    test('move, capture, check and the end of the game', () {
+      final (c, _) = open(config());
+      play(c, [('e2', 'e4'), ('d7', 'd5'), ('e4', 'd5')]);
+      expect(sounds.played, [GameSound.move, GameSound.move, GameSound.capture]);
+
+      sounds.played.clear();
+      final (c2, _) = open(config());
+      play(c2, [('e2', 'e4'), ('f7', 'f6'), ('d1', 'h5')]);
+      expect(sounds.played.last, GameSound.check);
+      play(c2, [('g7', 'g6'), ('h5', 'g6'), ('h7', 'g6')]);
+      expect(sounds.played.last, GameSound.capture);
+
+      sounds.played.clear();
+      final (c3, _) = open(config());
+      play(c3, [('f2', 'f3'), ('e7', 'e5'), ('g2', 'g4'), ('d8', 'h4')]);
+      expect(sounds.played.last, GameSound.win, reason: 'two players: someone won');
+      expect(sounds.played.where((s) => s == GameSound.check), isEmpty, reason: 'mate plays only the ending');
+    });
+
+    test('against the computer: losing and drawing have their own sounds', () {
+      final (c, _) = open(GameConfig(mode: GameMode.computer, difficulty: Difficulty.easy, timeControl: TimeControl.none));
+      c.resign();
+      expect(sounds.played.last, GameSound.lose);
+
+      final (c2, _) = open(config());
+      c2.agreeDraw();
+      expect(sounds.played.last, GameSound.draw);
+    });
+
+    test('nothing plays when Sound is off', () async {
+      await container.read(settingsProvider.notifier).update((s) => s.copyWith(soundOn: false));
+      final (c, _) = open(config());
+      play(c, [('e2', 'e4')]);
+      c.resign();
+      expect(sounds.played, isEmpty);
     });
   });
 

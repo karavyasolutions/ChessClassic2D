@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/services/sound_service.dart';
 
 import '../../shared/widgets/board/piece_view.dart';
 import '../settings/providers/settings_providers.dart';
@@ -14,13 +19,21 @@ final piecesReadyProvider = FutureProvider<void>((ref) {
 
 /// Stage 2: everything needed before leaving the splash screen.
 ///
-/// Settings are already read from storage loaded in `main()`. Preloading
-/// sounds (Phase 6) is added here later.
+/// Settings are already read from storage loaded in `main()`. Sounds are
+/// preloaded alongside the splash animation; if that is slow or fails, the
+/// app starts anyway (sounds then load on first use).
 final appStartupProvider = FutureProvider<StartupDestination>((ref) async {
   await ref.watch(piecesReadyProvider.future);
 
-  // Let the illustration play before moving on.
-  await Future<void>.delayed(const Duration(milliseconds: 1300));
+  // Let the illustration play before moving on; load sounds meanwhile.
+  await Future.wait([
+    Future<void>.delayed(const Duration(milliseconds: 1300)),
+    ref
+        .read(soundPlayerProvider)
+        .preload()
+        .timeout(const Duration(seconds: 3))
+        .catchError((Object e) => debugPrint('Sound preload skipped: $e')),
+  ]);
 
   return ref.read(settingsProvider).hasSeenTutorial
       ? StartupDestination.home

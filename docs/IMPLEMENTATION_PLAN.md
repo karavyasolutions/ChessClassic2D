@@ -1,6 +1,6 @@
 # Chess App – Technical Proposal & Implementation Plan
 
-Status: **Approved 2026-12-07** (decisions in §0) · **Scope change 2026-12-09** (no undo, saved games or puzzles) · Phases 1–5 complete — see `docs/reports/`
+Status: **Approved 2026-12-07** (decisions in §0) · **Scope change 2026-12-09** (no undo, saved games or puzzles) · Phases 1–6 complete — see `docs/reports/`
 Sources: `chess.md` (requirements), `../Chess_Game_Plan.pdf` (product/design spec, 11 pages, 15 screen mockups)
 
 ---
@@ -96,7 +96,7 @@ Linking any GPL package into the app makes the whole app GPL: you must publish t
 | Board widget | **Custom** (`CustomPaint` + piece widgets) | PDF design is specific; we need control over highlights, drag, animation, flip. `chessground` is GPL and Lichess-styled |
 | Engine | `multistockfish` + own search (A) / own search (B) in a long-lived `Isolate` | Off main thread, cancellable |
 | Settings | `shared_preferences` | Simple key-value, instant writes. The only stored data (games are not saved), so no database |
-| Audio | `flutter_soloud` | Low-latency, built for game SFX, preloads sounds. Fallback: `audioplayers` |
+| Audio | `audioplayers` (MIT) | **Chosen in Phase 6** over `flutter_soloud`: uses Android's low-latency SoundPool with no native build step; sounds preloaded, mixed with other audio |
 | Vibration | Flutter `HapticFeedback` (no package) | No dependency, no permission needed |
 | Piece/logo graphics | `flutter_svg` | Vector pieces scale crisply on any board size |
 | Launcher icon / native splash | `flutter_launcher_icons`, `flutter_native_splash` (dev deps) | Regenerate from one source image when your logo arrives |
@@ -191,7 +191,7 @@ Minimum "thinking" delay (~400 ms) so instant replies don't feel jarring.
 ### Visual assets (my responsibility)
 - **Pieces**: original SVG set drawn to match the PDF (flat, bold outline, white with navy outline / navy with white outline, consistent bounding box). 12 files.
 - **Logo/icon placeholders**: simple wordmark + king glyph SVG; generated PNGs for launcher/adaptive icon.
-- **Sounds**: CC0 sources (e.g. Kenney.nl) or synthesized originals; licences recorded in `ASSETS_LICENSES.md`.
+- **Sounds**: synthesized originals (`tool/generate_sounds.py`); recorded in `ASSETS_LICENSES.md`.
 - **Background**: `StarryBackground` widget painting the gold dots seen in every mockup.
 
 ---

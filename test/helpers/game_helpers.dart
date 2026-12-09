@@ -22,8 +22,8 @@ GameConfig twoPlayers({String? fen, bool autoFlip = false}) => GameConfig(
 
 /// Boots the app and opens a game with [config].
 Future<ProviderContainer> openGame(WidgetTester tester, GameConfig config,
-    {FakeEngine? engine, Size size = TestScreens.phone}) async {
-  final container = await pumpChessApp(tester, engine: engine, size: size);
+    {FakeEngine? engine, FakeSoundPlayer? sounds, Size size = TestScreens.phone}) async {
+  final container = await pumpChessApp(tester, engine: engine, sounds: sounds, size: size);
   container.read(routerProvider).push(Routes.game, extra: config);
   await tester.pumpAndSettle();
   expect(find.byType(GameScreen), findsOneWidget);

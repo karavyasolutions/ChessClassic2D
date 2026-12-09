@@ -43,7 +43,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     if (target == _ply) return;
     BoardMoveAnimation? animation;
     if (target == _ply + 1) {
-      animation = BoardMoveAnimation(id: ++_animationId, movements: _review.moveAt(target)!.movements);
+      final move = _review.moveAt(target)!;
+      animation = BoardMoveAnimation(
+        id: ++_animationId,
+        movements: move.movements,
+        captured: move.captured,
+        capturedOn: move.capturedOn,
+      );
     } else if (target == _ply - 1) {
       // Backwards: every piece of the undone move slides home.
       final undone = _review.moveAt(_ply)!.movements;

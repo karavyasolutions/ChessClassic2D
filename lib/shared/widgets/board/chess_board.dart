@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
@@ -58,10 +60,15 @@ class BoardHighlights {
 /// animation; the board shows [movements] gliding from their start squares.
 @immutable
 class BoardMoveAnimation {
-  const BoardMoveAnimation({required this.id, required this.movements});
+  const BoardMoveAnimation({required this.id, required this.movements, this.captured, this.capturedOn});
 
   final int id;
   final List<PieceMovement> movements;
+
+  /// A piece taken by this move: it fades and shrinks on [capturedOn] while
+  /// the capturing piece slides in.
+  final Piece? captured;
+  final Square? capturedOn;
 }
 
 /// A square 8x8 chessboard that sizes itself to the largest square fitting
@@ -110,16 +117,29 @@ class ChessBoard extends StatefulWidget {
 
   static const moveDuration = Duration(milliseconds: 200);
 
+  /// How long a king shakes when it is put in check.
+  static const shakeDuration = Duration(milliseconds: 450);
+
   @override
   State<ChessBoard> createState() => _ChessBoardState();
 }
 
-class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateMixin {
+class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
   late final AnimationController _slide = AnimationController(
     vsync: this,
     duration: widget.animationDuration,
   );
   late final CurvedAnimation _curve = CurvedAnimation(parent: _slide, curve: Curves.easeOutCubic);
+
+  /// Shakes the king on [BoardHighlights.check] after the move has landed.
+  late final AnimationController _shake = AnimationController(
+    vsync: this,
+    duration: ChessBoard.shakeDuration,
+  );
+
+  /// Piece being taken by the current slide, and where.
+  Piece? _captured;
+  Square? _capturedOn;
 
   /// Movements currently sliding (destination squares are drawn moving).
   List<PieceMovement> _sliding = const [];
@@ -139,10 +159,17 @@ class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateM
     if (animation != null && animation.id != old.moveAnimation?.id) {
       final toSlide = animation.movements.where((m) => m != _justDropped).toList();
       _justDropped = null;
-      if (toSlide.isNotEmpty) {
+      _captured = animation.captured;
+      _capturedOn = animation.capturedOn;
+      // A dropped piece doesn't slide, but its capture still fades out.
+      if (toSlide.isNotEmpty || _captured != null) {
         _sliding = toSlide;
         _slide.forward(from: 0);
       }
+    }
+    final check = widget.highlights.check;
+    if (check != null && check != old.highlights.check && !MediaQuery.disableAnimationsOf(context)) {
+      _shake.forward(from: 0);
     }
   }
 
@@ -150,6 +177,7 @@ class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateM
   void dispose() {
     _curve.dispose();
     _slide.dispose();
+    _shake.dispose();
     super.dispose();
   }
 
@@ -196,6 +224,7 @@ class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateM
                   ),
                 ),
               ),
+              if (_captured != null && _capturedOn != null) _capturedGhost(geometry),
               ..._pieces(geometry),
               if (_dragFrom != null && _dragPoint != null) _floatingPiece(geometry),
             ],
@@ -204,11 +233,15 @@ class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateM
 
         if (widget.interactive) board = _withInput(board, geometry);
 
-        return Center(
-          child: Container(
-            padding: EdgeInsets.all(border),
-            color: widget.showBorder ? widget.theme.border : null,
-            child: board,
+        // Own layer: banner, clock and button animations around the board
+        // don't repaint its squares and pieces.
+        return RepaintBoundary(
+          child: Center(
+            child: Container(
+              padding: EdgeInsets.all(border),
+              color: widget.showBorder ? widget.theme.border : null,
+              child: board,
+            ),
           ),
         );
       },
@@ -271,6 +304,19 @@ class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateM
           ),
           child: piece,
         );
+      } else if (square == widget.highlights.check && entry.value.kind == PieceKind.king) {
+        yield Positioned.fromRect(
+          key: key,
+          rect: geometry.rectOf(square).deflate(inset),
+          child: AnimatedBuilder(
+            animation: _shake,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(_shakeOffset(_shake.value) * geometry.squareSize, 0),
+              child: child,
+            ),
+            child: piece,
+          ),
+        );
       } else {
         yield Positioned.fromRect(
           key: key,
@@ -280,6 +326,35 @@ class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateM
         );
       }
     }
+  }
+
+  /// Side-to-side wobble that fades out: 3 swings, at most 12% of a square.
+  static double _shakeOffset(double t) {
+    if (t == 0 || t == 1) return 0;
+    return math.sin(t * 3 * 2 * math.pi) * (1 - t) * 0.12;
+  }
+
+  /// The taken piece shrinking and fading under the arriving one.
+  Widget _capturedGhost(BoardGeometry geometry) {
+    final rect = geometry.rectOf(_capturedOn!);
+    return Positioned.fromRect(
+      key: const ValueKey('captured-ghost'),
+      rect: rect,
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _slide,
+          builder: (context, child) {
+            final t = _slide.isAnimating ? _slide.value : 1.0;
+            if (t >= 1) return const SizedBox.shrink();
+            return Opacity(
+              opacity: 1 - t,
+              child: Transform.scale(scale: 1 - 0.45 * t, child: child),
+            );
+          },
+          child: PieceView(piece: _captured!, size: geometry.squareSize, set: widget.theme.pieceSet),
+        ),
+      ),
+    );
   }
 
   Widget _floatingPiece(BoardGeometry geometry) {

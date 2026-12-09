@@ -55,8 +55,15 @@ class _PieceDemoBoardState extends State<PieceDemoBoard> {
     if (!mounted) return;
     setState(() {
       if (_step < widget.demo.steps) {
+        final movement = widget.demo.movementTo(_step + 1);
+        final captured = widget.demo.positionAfter(_step)[movement.to];
         _step++;
-        _animation = BoardMoveAnimation(id: ++_animationId, movements: [widget.demo.movementTo(_step)]);
+        _animation = BoardMoveAnimation(
+          id: ++_animationId,
+          movements: [movement],
+          captured: captured,
+          capturedOn: captured == null ? null : movement.to,
+        );
       } else {
         // Back to the start (captured pieces reappear) without sliding.
         _step = 0;
