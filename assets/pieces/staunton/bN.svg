@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="gbN" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#3A2C24"/>
+      <stop offset="0.35" stop-color="#6E5A4C"/>
+      <stop offset="1" stop-color="#120C09"/>
+    </linearGradient>
+  </defs>
+  <ellipse fill="#000000" fill-opacity="0.22" cx="50" cy="92" rx="30" ry="3"/>
+  <path fill="url(#gbN)" stroke="#E8D5B5" stroke-width="2.6" stroke-linejoin="round" d="M31 78 C32 66 40 58 46 52 C40 54 34 57 29 56 C24 55 21 51 22 46 C24 39 30 33 36 27 C38 22 40 17 42 11 L47 18 C50 16 54 15 57 16 C67 21 72 36 70 78 Z"/>
+  <rect fill="url(#gbN)" stroke="#E8D5B5" stroke-width="2.6" stroke-linejoin="round" x="22" y="83" width="56" height="8" rx="3"/>
+  <rect fill="url(#gbN)" stroke="#E8D5B5" stroke-width="2.6" stroke-linejoin="round" x="28" y="77" width="44" height="7" rx="3"/>
+  <path fill="none" stroke="#C9AF8A" stroke-width="2" stroke-linecap="round" d="M58 21 C66 32 68 48 66 72"/>
+  <path fill="none" stroke="#C9AF8A" stroke-width="2" stroke-linecap="round" d="M23 51 L30 52"/>
+  <circle fill="#E8D5B5" cx="40" cy="30" r="2.8"/>
+  <circle fill="#E8D5B5" cx="26.5" cy="46.5" r="1.5"/>
+</svg>

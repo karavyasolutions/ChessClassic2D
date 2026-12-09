@@ -36,20 +36,27 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           const Text('BOARD THEME', style: AppTextStyles.overline),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              for (final theme in BoardTheme.all) ...[
-                if (theme != BoardTheme.all.first) const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _ThemeSwatch(
-                    theme: theme,
-                    selected: s.boardThemeId == theme.id,
-                    onTap: () => notifier.update((c) => c.copyWith(boardThemeId: theme.id)),
+          // Four per row; every row is full, so tiles stay the same size.
+          for (var row = 0; row < BoardTheme.all.length; row += 4) ...[
+            if (row > 0) const SizedBox(height: AppSpacing.sm),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = row; i < row + 4; i++) ...[
+                  if (i > row) const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: i < BoardTheme.all.length
+                        ? _ThemeSwatch(
+                            theme: BoardTheme.all[i],
+                            selected: s.boardThemeId == BoardTheme.all[i].id,
+                            onTap: () => notifier.update((c) => c.copyWith(boardThemeId: BoardTheme.all[i].id)),
+                          )
+                        : const SizedBox.shrink(),
                   ),
-                ),
+                ],
               ],
-            ],
-          ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           toggle('Sound', s.soundOn, (c, v) => c.copyWith(soundOn: v)),
           toggle('Vibration', s.vibrationOn, (c, v) => c.copyWith(vibrationOn: v)),
@@ -86,7 +93,8 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// A 2×2 preview of a board theme; tapping it selects the theme.
+/// A 2×2 preview of a board theme (the real texture for textured boards);
+/// tapping it selects the theme.
 class _ThemeSwatch extends StatelessWidget {
   const _ThemeSwatch({required this.theme, required this.selected, required this.onTap});
 
@@ -122,16 +130,37 @@ class _ThemeSwatch extends StatelessWidget {
                   aspectRatio: 1,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: Column(
-                      children: [
-                        Expanded(child: Row(children: [square(theme.lightSquare), square(theme.darkSquare)])),
-                        Expanded(child: Row(children: [square(theme.darkSquare), square(theme.lightSquare)])),
-                      ],
-                    ),
+                    child: theme.texture == null
+                        ? Column(
+                            children: [
+                              Expanded(child: Row(children: [square(theme.lightSquare), square(theme.darkSquare)])),
+                              Expanded(child: Row(children: [square(theme.darkSquare), square(theme.lightSquare)])),
+                            ],
+                          )
+                        // The top-left 2×2 squares of the board image (a8 light).
+                        : LayoutBuilder(
+                            builder: (context, c) => OverflowBox(
+                              alignment: Alignment.topLeft,
+                              minWidth: c.maxWidth * 4,
+                              maxWidth: c.maxWidth * 4,
+                              minHeight: c.maxHeight * 4,
+                              maxHeight: c.maxHeight * 4,
+                              child: Image.asset(
+                                theme.texture!,
+                                fit: BoxFit.fill,
+                                filterQuality: FilterQuality.medium,
+                                excludeFromSemantics: true,
+                              ),
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Text(theme.name, style: AppTextStyles.caption.copyWith(fontSize: 12)),
+                // Long names shrink a little rather than being cut off.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(theme.name, maxLines: 1, style: AppTextStyles.caption.copyWith(fontSize: 12)),
+                ),
               ],
             ),
           ),

@@ -13,9 +13,13 @@ class PromotionPicker extends StatelessWidget {
     required this.side,
     required this.onSelected,
     this.onCancel,
+    this.pieceSet = 'classic',
   });
 
   final Side side;
+
+  /// Piece set of the board theme, so the choices match the board.
+  final String pieceSet;
   final ValueChanged<PieceKind> onSelected;
   final VoidCallback? onCancel;
 
@@ -58,22 +62,28 @@ class PromotionPicker extends StatelessWidget {
           children: [
             for (final kind in choices) ...[
               if (kind != choices.first) const SizedBox(width: AppSpacing.sm),
-              Expanded(child: _Choice(piece: Piece(side, kind), onTap: () => onSelected(kind))),
+              Expanded(
+                child: _Choice(piece: Piece(side, kind), pieceSet: pieceSet, onTap: () => onSelected(kind)),
+              ),
             ],
           ],
         ),
       ],
     );
     return Center(
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: maxWidth), child: picker),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: maxWidth),
+        child: picker,
+      ),
     );
   }
 }
 
 class _Choice extends StatelessWidget {
-  const _Choice({required this.piece, required this.onTap});
+  const _Choice({required this.piece, required this.pieceSet, required this.onTap});
 
   final Piece piece;
+  final String pieceSet;
   final VoidCallback onTap;
 
   @override
@@ -87,10 +97,7 @@ class _Choice extends StatelessWidget {
         color: AppColors.deepPurple,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: isDefault ? AppColors.lime : AppColors.outline,
-            width: 2,
-          ),
+          side: BorderSide(color: isDefault ? AppColors.lime : AppColors.outline, width: 2),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -100,7 +107,7 @@ class _Choice extends StatelessWidget {
             aspectRatio: 1,
             child: Padding(
               padding: const EdgeInsets.all(6),
-              child: PieceView(piece: piece, size: 64),
+              child: PieceView(piece: piece, size: 64, set: pieceSet),
             ),
           ),
         ),

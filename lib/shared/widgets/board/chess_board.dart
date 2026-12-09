@@ -192,8 +192,17 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxSide = constraints.biggest.shortestSide;
-        final framed = widget.showBorder && widget.theme.frame != null;
-        final border = framed ? (maxSide / 160).clamp(1.0, 3.0) : 0.0;
+        final theme = widget.theme;
+        final framed = widget.showBorder && theme.frame != null;
+        // Wide frames (wood, marble) carry the coordinates; others are a
+        // thin edge.
+        final wideFrame = framed && theme.hasWideFrame;
+        final border = wideFrame
+            ? (maxSide * theme.frameWidth).floorToDouble()
+            : framed
+            ? (maxSide / 160).clamp(1.0, 3.0)
+            : 0.0;
+        final coordinatesOnFrame = widget.showCoordinates && wideFrame;
         // Whole-pixel square size keeps every square identical.
         final squareSize = ((maxSide - border * 2) / 8).floorToDouble();
         final boardSize = squareSize * 8;
@@ -210,15 +219,35 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
                 child: RepaintBoundary(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(radius),
-                    child: CustomPaint(
-                      painter: _BoardPainter(
-                        geometry: geometry,
-                        theme: widget.theme,
-                        highlights: widget.highlights,
-                        occupied: widget.position.pieces.keys.toSet(),
-                        showCoordinates: widget.showCoordinates,
-                        dragOver: _dragOver,
-                      ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (theme.texture != null)
+                          // The checker pattern is symmetric under a half
+                          // turn, so a flipped board needs no flipped image.
+                          Image.asset(
+                            theme.texture!,
+                            key: const ValueKey('board-texture'),
+                            fit: BoxFit.fill,
+                            filterQuality: FilterQuality.medium,
+                            gaplessPlayback: true,
+                            excludeFromSemantics: true,
+                            // While loading (or if missing) the flat colours show.
+                            frameBuilder: (context, child, frame, sync) =>
+                                frame == null && !sync ? _FlatSquares(geometry: geometry, theme: theme) : child,
+                            errorBuilder: (context, error, stack) => _FlatSquares(geometry: geometry, theme: theme),
+                          ),
+                        CustomPaint(
+                          painter: _BoardPainter(
+                            geometry: geometry,
+                            theme: theme,
+                            highlights: widget.highlights,
+                            occupied: widget.position.pieces.keys.toSet(),
+                            showCoordinates: widget.showCoordinates && !coordinatesOnFrame,
+                            dragOver: _dragOver,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -232,23 +261,30 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
 
         if (widget.interactive) board = _withInput(board, geometry);
 
+        Widget framedBoard = Container(
+          padding: EdgeInsets.all(border),
+          decoration: widget.showBorder
+              ? BoxDecoration(
+                  color: theme.frame,
+                  image: framed && theme.frameTexture != null
+                      ? DecorationImage(image: AssetImage(theme.frameTexture!), fit: BoxFit.cover)
+                      : null,
+                  borderRadius: BorderRadius.circular(radius + border),
+                  boxShadow: [BoxShadow(color: theme.glow, blurRadius: 28, spreadRadius: 1)],
+                )
+              : null,
+          child: board,
+        );
+        if (coordinatesOnFrame) {
+          framedBoard = CustomPaint(
+            foregroundPainter: _FrameCoordinatesPainter(geometry: geometry, border: border, theme: theme),
+            child: framedBoard,
+          );
+        }
+
         // Own layer: banner, clock and button animations around the board
         // don't repaint its squares and pieces.
-        return RepaintBoundary(
-          child: Center(
-            child: Container(
-              padding: EdgeInsets.all(border),
-              decoration: widget.showBorder
-                  ? BoxDecoration(
-                      color: widget.theme.frame,
-                      borderRadius: BorderRadius.circular(radius + border),
-                      boxShadow: [BoxShadow(color: widget.theme.glow, blurRadius: 28, spreadRadius: 1)],
-                    )
-                  : null,
-              child: board,
-            ),
-          ),
-        );
+        return RepaintBoundary(child: Center(child: framedBoard));
       },
     );
   }
@@ -397,10 +433,8 @@ class _BoardPainter extends CustomPainter {
     final paint = Paint();
     final s = geometry.squareSize;
 
-    for (final square in Square.all) {
-      paint.color = square.isLight ? theme.lightSquare : theme.darkSquare;
-      canvas.drawRect(geometry.rectOf(square), paint);
-    }
+    // Textured themes draw their squares as an image underneath.
+    if (theme.texture == null) _paintSquares(canvas, geometry, theme, paint);
 
     void fill(Square? square, Color color) {
       if (square == null) return;
@@ -504,4 +538,84 @@ class _BoardPainter extends CustomPainter {
       !_setEquals(old.occupied, occupied);
 
   static bool _setEquals(Set<Square> a, Set<Square> b) => a.length == b.length && a.containsAll(b);
+}
+
+void _paintSquares(Canvas canvas, BoardGeometry geometry, BoardTheme theme, Paint paint) {
+  for (final square in Square.all) {
+    paint.color = square.isLight ? theme.lightSquare : theme.darkSquare;
+    canvas.drawRect(geometry.rectOf(square), paint);
+  }
+}
+
+/// Flat squares in the theme's average colours, shown until a texture loads.
+class _FlatSquares extends StatelessWidget {
+  const _FlatSquares({required this.geometry, required this.theme});
+
+  final BoardGeometry geometry;
+  final BoardTheme theme;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: _FlatSquaresPainter(geometry, theme));
+}
+
+class _FlatSquaresPainter extends CustomPainter {
+  _FlatSquaresPainter(this.geometry, this.theme);
+
+  final BoardGeometry geometry;
+  final BoardTheme theme;
+
+  @override
+  void paint(Canvas canvas, Size size) => _paintSquares(canvas, geometry, theme, Paint());
+
+  @override
+  bool shouldRepaint(_FlatSquaresPainter old) => old.theme != theme || old.geometry.size != geometry.size;
+}
+
+/// Files and ranks printed on a wide frame, centred on their squares, with a
+/// dark shadow so they look engraved.
+class _FrameCoordinatesPainter extends CustomPainter {
+  _FrameCoordinatesPainter({required this.geometry, required this.border, required this.theme});
+
+  final BoardGeometry geometry;
+  final double border;
+  final BoardTheme theme;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fontSize = (border * 0.62).clamp(7.0, 13.0);
+    final color = theme.labelOn(true);
+    for (var i = 0; i < 8; i++) {
+      final file = geometry.orientation == Side.white ? Square(i, 0) : Square(7 - i, 7);
+      final rank = geometry.orientation == Side.white ? Square(0, i) : Square(7, 7 - i);
+      final fileRect = geometry.rectOf(file).shift(Offset(border, border));
+      final rankRect = geometry.rectOf(rank).shift(Offset(border, border));
+      _label(canvas, file.fileName, fontSize, color, Offset(fileRect.center.dx, size.height - border / 2));
+      _label(canvas, rank.rankName, fontSize, color, Offset(border / 2, rankRect.center.dy));
+    }
+  }
+
+  void _label(Canvas canvas, String text, double fontSize, Color color, Offset centre) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: fontSize,
+          fontWeight: FontWeight.w600,
+          color: color,
+          shadows: const [Shadow(color: Color(0x99000000), offset: Offset(0, 1), blurRadius: 1)],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, centre - Offset(painter.width / 2, painter.height / 2));
+    painter.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_FrameCoordinatesPainter old) =>
+      old.theme != theme ||
+      old.border != border ||
+      old.geometry.size != geometry.size ||
+      old.geometry.orientation != geometry.orientation;
 }

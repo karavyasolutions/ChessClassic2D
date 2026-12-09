@@ -20,6 +20,7 @@ import 'package:chess_game/core/constants/game_options.dart';
 import 'package:chess_game/core/navigation/app_router.dart';
 import 'package:chess_game/core/navigation/routes.dart';
 import 'package:chess_game/core/services/sound_service.dart';
+import 'package:chess_game/core/theme/board_theme.dart';
 import 'package:chess_game/features/game/controller/game_controller.dart';
 import 'package:chess_game/features/result/game_result.dart';
 import 'package:chess_game/features/settings/providers/settings_providers.dart';
@@ -160,6 +161,36 @@ void main() {
     router.go(Routes.home);
     router.push(Routes.settings);
     await settle(tester);
+    await shot(tester, '08_settings');
+  });
+
+  testWidgets('board themes', (tester) async {
+    final c = await boot(tester);
+    final router = c.read(routerProvider);
+    for (final theme in BoardTheme.all) {
+      c.read(settingsProvider.notifier).update((s) => s.copyWith(boardThemeId: theme.id));
+      final config = GameConfig(
+        mode: GameMode.computer,
+        difficulty: Difficulty.medium,
+        timeControl: TimeControl.rapid10,
+        // Varies per theme so each game controller is a fresh one.
+        startFen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - ${BoardTheme.all.indexOf(theme)} 4',
+      );
+      router.go(Routes.game, extra: config);
+      await settle(tester);
+      // Board textures decode off the test clock.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      await tester.pump();
+      final controller = c.read(gameControllerProvider(config).notifier);
+      controller.tapSquare(const BishopRules().newGame(fen: config.startFen).legalMoves.first.from);
+      await settle(tester);
+      await shot(tester, 'theme_${theme.id}');
+    }
+    router.go(Routes.home);
+    router.push(Routes.settings);
+    await settle(tester);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await tester.pump();
     await shot(tester, '08_settings');
   });
 

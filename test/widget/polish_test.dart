@@ -1,9 +1,13 @@
+import 'package:chess_game/chess/models/board_position.dart';
 import 'package:chess_game/chess/models/piece.dart';
+import 'package:chess_game/core/theme/board_theme.dart';
 import 'package:chess_game/core/services/sound_service.dart';
 import 'package:chess_game/features/game/screens/game_screen.dart';
 import 'package:chess_game/features/settings/providers/settings_providers.dart';
 import 'package:chess_game/shared/widgets/board/chess_board.dart';
 import 'package:chess_game/shared/widgets/board/piece_view.dart';
+import 'package:chess_game/shared/widgets/game/player_bar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -112,4 +116,53 @@ void main() {
       expect(played.played, isEmpty);
     });
   });
+
+  group('board themes', () {
+    testWidgets('choosing Walnut gives the game a wooden board and Staunton pieces', (tester) async {
+      await openGame(tester, twoPlayers());
+      expect(find.byKey(const ValueKey('board-texture')), findsNothing, reason: 'Neon is flat colours');
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(GameScreen)));
+      container.read(settingsProvider.notifier).update((s) => s.copyWith(boardThemeId: BoardTheme.walnut.id));
+      await tester.pumpAndSettle();
+
+      final texture = tester.widget<Image>(find.byKey(const ValueKey('board-texture')));
+      expect((texture.image as AssetImage).assetName, 'assets/boards/walnut.jpg');
+      final sets = tester.widgetList<PieceView>(find.byType(PieceView)).map((p) => p.set).toSet();
+      expect(sets, {'staunton'});
+
+      // Captured pieces in the player bar match the board.
+      await tapMove(tester, 'e2', 'e4');
+      await tapMove(tester, 'd7', 'd5');
+      await tapMove(tester, 'e4', 'd5');
+      final captured = find.descendant(of: find.byType(PlayerBar), matching: find.byType(PieceView));
+      expect(captured, findsOneWidget);
+      expect(tester.widget<PieceView>(captured).set, 'staunton');
+    });
+
+    for (final theme in BoardTheme.all) {
+      testWidgets('${theme.name} fits small and large boards, both ways up', (tester) async {
+        for (final size in [120.0, 360.0]) {
+          for (final side in Side.values) {
+            await tester.pumpWidget(
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Center(
+                  child: SizedBox.square(
+                    dimension: size,
+                    child: ChessBoard(position: BoardPosition.initial, theme: theme, orientation: side),
+                  ),
+                ),
+              ),
+            );
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+            final board = tester.getSize(find.byType(ChessBoard));
+            expect(board.width, lessThanOrEqualTo(size));
+          }
+        }
+      });
+    }
+  });
 }
+

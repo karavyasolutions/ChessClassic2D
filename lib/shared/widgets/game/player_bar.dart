@@ -19,9 +19,13 @@ class PlayerBar extends StatelessWidget {
     this.clock,
     this.clockView,
     this.trailing,
+    this.pieceSet = 'classic',
   });
 
   final String name;
+
+  /// Piece set of the board theme, for the captured pieces.
+  final String pieceSet;
   final Side side;
   final bool isComputer;
 
@@ -48,8 +52,8 @@ class PlayerBar extends StatelessWidget {
     final avatarGradient = isComputer
         ? AppGradients.secondary
         : side == Side.white
-            ? AppGradients.sunset
-            : AppGradients.primary;
+        ? AppGradients.sunset
+        : AppGradients.primary;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
       child: AnimatedContainer(
@@ -87,13 +91,16 @@ class PlayerBar extends StatelessWidget {
                             key: const ValueKey('captured'),
                             scrollDirection: Axis.horizontal,
                             children: [
-                              for (final p in captured) PieceView(piece: p, size: 18),
+                              for (final p in captured) PieceView(piece: p, size: 18, set: pieceSet),
                               if (materialLead > 0)
                                 Padding(
                                   padding: const EdgeInsets.only(left: AppSpacing.xs),
                                   child: Text(
                                     '+$materialLead',
-                                    style: AppTextStyles.caption.copyWith(color: AppColors.lime, fontWeight: FontWeight.w700),
+                                    style: AppTextStyles.caption.copyWith(
+                                      color: AppColors.lime,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                             ],
@@ -102,10 +109,7 @@ class PlayerBar extends StatelessWidget {
                 ],
               ),
             ),
-            if (clockView != null)
-              clockView!
-            else if (clock != null)
-              ClockDisplay(remaining: clock!, active: active),
+            if (clockView != null) clockView! else if (clock != null) ClockDisplay(remaining: clock!, active: active),
             ?trailing,
           ],
         ),

@@ -170,6 +170,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                     ? PromotionPicker(
                                         key: const ValueKey('promotion'),
                                         side: promotion.side,
+                                        pieceSet: settings.boardTheme.pieceSet,
                                         onSelected: controller.promote,
                                         onCancel: controller.cancelPromotion,
                                       )
@@ -208,6 +209,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       materialLead: game.materialLead(side),
       clockView: clock == null ? null : LiveClock(clock: clock, side: side),
       trailing: trailing,
+      pieceSet: ref.read(settingsProvider).boardTheme.pieceSet,
     );
   }
 

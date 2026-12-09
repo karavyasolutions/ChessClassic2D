@@ -54,6 +54,8 @@ class _LiveClockState extends State<LiveClock> {
     _shown = formatClock(remaining);
     _shownActive = widget.clock.runningSide == widget.side;
     // Own layer: the clock's repaints don't repaint the board or bars.
-    return RepaintBoundary(child: ClockDisplay(remaining: remaining, active: _shownActive!));
+    return RepaintBoundary(
+      child: ClockDisplay(remaining: remaining, active: _shownActive!),
+    );
   }
 }

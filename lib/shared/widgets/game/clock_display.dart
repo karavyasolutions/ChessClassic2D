@@ -34,13 +34,13 @@ class ClockDisplay extends StatelessWidget {
     final bg = !active
         ? AppColors.surface
         : low
-            ? AppColors.red
-            : AppColors.lime;
+        ? AppColors.red
+        : AppColors.lime;
     final fg = !active
         ? AppColors.textSecondary
         : low
-            ? AppColors.textPrimary
-            : AppColors.onBright;
+        ? AppColors.textPrimary
+        : AppColors.onBright;
 
     return Semantics(
       label: 'Clock ${formatClock(remaining)}${active ? ', running' : ''}',
