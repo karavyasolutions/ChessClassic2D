@@ -8,6 +8,7 @@ import 'package:chess_game/features/settings/screens/settings_screen.dart';
 import 'package:chess_game/shared/widgets/board/chess_board.dart';
 import 'package:chess_game/shared/widgets/board/piece_view.dart';
 import 'package:material_ui/material_ui.dart' show Switch;
+import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,7 +85,9 @@ void main() {
       await tester.tap(find.text('HOW TO PLAY'));
       await tester.pumpAndSettle();
       expect(find.byType(HowToPlayScreen), findsOneWidget);
-      expect(find.byType(PieceView), findsNWidgets(6));
+      for (final kind in ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king']) {
+        expect(find.byKey(ValueKey('demo-$kind')), findsOneWidget, reason: kind);
+      }
       await tester.ensureVisible(find.text('GOT IT'));
       await tester.tap(find.text('GOT IT'));
       await tester.pumpAndSettle();

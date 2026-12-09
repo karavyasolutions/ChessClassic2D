@@ -8,10 +8,10 @@ import '../../features/how_to_play/screens/how_to_play_screen.dart';
 import '../../features/new_game/screens/new_game_screen.dart';
 import '../../features/result/game_result.dart';
 import '../../features/result/screens/result_screen.dart';
+import '../../features/review/screens/review_screen.dart';
 import '../../features/settings/screens/privacy_policy_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/splash/screens/splash_screen.dart';
-import '../../shared/widgets/placeholder_screen.dart';
 import '../constants/game_options.dart';
 import 'routes.dart';
 
@@ -70,6 +70,10 @@ GoRouter createAppRouter() => GoRouter(
       redirect: (context, state) => state.extra is GameResult ? null : Routes.home,
       pageBuilder: (context, state) => _page(state, ResultScreen(result: state.extra! as GameResult)),
     ),
-    _route(Routes.review, (_) => const PlaceholderScreen(title: 'REVIEW', phase: 5)),
+    GoRoute(
+      path: Routes.review,
+      redirect: (context, state) => state.extra is GameResult ? null : Routes.home,
+      pageBuilder: (context, state) => _page(state, ReviewScreen(result: state.extra! as GameResult)),
+    ),
   ],
 );

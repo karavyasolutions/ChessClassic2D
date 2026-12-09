@@ -1,6 +1,6 @@
 # Chess App – Technical Proposal & Implementation Plan
 
-Status: **Approved 2026-12-07** (decisions in §0) · **Scope change 2026-12-09** (no undo, saved games or puzzles) · Phases 1–4 complete — see `docs/reports/`
+Status: **Approved 2026-12-07** (decisions in §0) · **Scope change 2026-12-09** (no undo, saved games or puzzles) · Phases 1–5 complete — see `docs/reports/`
 Sources: `chess.md` (requirements), `../Chess_Game_Plan.pdf` (product/design spec, 11 pages, 15 screen mockups)
 
 ---

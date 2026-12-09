@@ -13,52 +13,13 @@ import 'package:chess_game/shared/widgets/board/chess_board.dart';
 import 'package:chess_game/shared/widgets/game/promotion_picker.dart';
 import 'package:material_ui/material_ui.dart' show AlertDialog;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/game_helpers.dart';
 import '../helpers/pump_app.dart';
 
 /// Plays real moves on the game screen through taps and drags.
 void main() {
-  GameConfig twoPlayers({String? fen, bool autoFlip = false}) => GameConfig(
-        mode: GameMode.twoPlayers,
-        timeControl: TimeControl.rapid10,
-        startFen: fen,
-        autoFlip: autoFlip,
-      );
-
-  Future<ProviderContainer> openGame(WidgetTester tester, GameConfig config, {FakeEngine? engine}) async {
-    final container = await pumpChessApp(tester, engine: engine);
-    container.read(routerProvider).push(Routes.game, extra: config);
-    await tester.pumpAndSettle();
-    expect(find.byType(GameScreen), findsOneWidget);
-    return container;
-  }
-
-  ChessBoard board(WidgetTester tester) => tester.widget<ChessBoard>(find.byType(ChessBoard));
-
-  /// Centre of [name] on screen, honouring the board's orientation.
-  Offset center(WidgetTester tester, String name) {
-    final square = Square.parse(name);
-    final rect = tester.getRect(
-      find.descendant(of: find.byType(ChessBoard), matching: find.byType(SizedBox)).first,
-    );
-    final s = rect.width / 8;
-    final flipped = board(tester).orientation == Side.black;
-    final column = flipped ? 7 - square.file : square.file;
-    final row = flipped ? square.rank : 7 - square.rank;
-    return rect.topLeft + Offset((column + 0.5) * s, (row + 0.5) * s);
-  }
-
-  Future<void> tapMove(WidgetTester tester, String from, String to) async {
-    await tester.tapAt(center(tester, from));
-    await tester.pump();
-    await tester.tapAt(center(tester, to));
-    await tester.pumpAndSettle();
-  }
-
-  Piece? pieceOn(WidgetTester tester, String name) => board(tester).position[Square.parse(name)];
-
   testWidgets('tap-to-move: select shows legal dots, then the move is played', (tester) async {
     await openGame(tester, twoPlayers());
     expect(find.text('White to move'), findsOneWidget);
@@ -298,15 +259,6 @@ void main() {
     const startPlacement = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
     Finder inDialog(String text) => find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
 
-    Future<void> finishWithFoolsMate(WidgetTester tester) async {
-      await tapMove(tester, 'f2', 'f3');
-      await tapMove(tester, 'e7', 'e5');
-      await tapMove(tester, 'g2', 'g4');
-      await tapMove(tester, 'd8', 'h4');
-      await tester.pump(GameScreen.resultDelay);
-      await tester.pumpAndSettle();
-    }
-
     testWidgets('controls are Draw, Hint, Resign; there is no Undo', (tester) async {
       await openGame(tester, vs(Difficulty.beginner));
       expect(find.text('Undo'), findsNothing);
@@ -495,7 +447,7 @@ void main() {
       await tester.tap(find.text('REVIEW GAME'));
       await tester.pumpAndSettle();
       expect(find.text('REVIEW'), findsOneWidget);
-      await tester.tap(find.text('BACK'));
+      await tester.tap(find.text('DONE'));
       await tester.pumpAndSettle();
       expect(find.byType(ResultScreen), findsOneWidget);
 

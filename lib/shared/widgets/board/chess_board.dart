@@ -81,6 +81,7 @@ class ChessBoard extends StatefulWidget {
     this.showCoordinates = true,
     this.showBorder = true,
     this.moveAnimation,
+    this.animationDuration = moveDuration,
     this.onSquareTap,
     this.onDragStart,
     this.onDrop,
@@ -93,6 +94,9 @@ class ChessBoard extends StatefulWidget {
   final bool showCoordinates;
   final bool showBorder;
   final BoardMoveAnimation? moveAnimation;
+
+  /// How long a [moveAnimation] slide takes.
+  final Duration animationDuration;
 
   final ValueChanged<Square>? onSquareTap;
 
@@ -113,7 +117,7 @@ class ChessBoard extends StatefulWidget {
 class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateMixin {
   late final AnimationController _slide = AnimationController(
     vsync: this,
-    duration: ChessBoard.moveDuration,
+    duration: widget.animationDuration,
   );
   late final CurvedAnimation _curve = CurvedAnimation(parent: _slide, curve: Curves.easeOutCubic);
 
@@ -130,6 +134,7 @@ class _ChessBoardState extends State<ChessBoard> with SingleTickerProviderStateM
   @override
   void didUpdateWidget(ChessBoard old) {
     super.didUpdateWidget(old);
+    _slide.duration = widget.animationDuration;
     final animation = widget.moveAnimation;
     if (animation != null && animation.id != old.moveAnimation?.id) {
       final toSlide = animation.movements.where((m) => m != _justDropped).toList();

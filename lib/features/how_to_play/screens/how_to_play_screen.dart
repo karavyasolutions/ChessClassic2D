@@ -4,53 +4,69 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../chess/models/piece.dart';
 import '../../../core/navigation/routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_screen.dart';
 import '../../../shared/widgets/board/piece_view.dart';
 import '../../../shared/widgets/pill_button.dart';
 import '../../settings/providers/settings_providers.dart';
+import '../piece_demos.dart';
+import '../widgets/piece_demo_board.dart';
 
-/// Screen 14: how each piece moves.
+/// Screen 14: how each piece moves, with an animated board for each piece.
 ///
 /// Shown automatically on first launch ([firstLaunch]); "Got it" then marks
-/// the tutorial as seen and opens Home. Phase 5 adds animated move demos.
-class HowToPlayScreen extends ConsumerWidget {
+/// the tutorial as seen and opens Home.
+class HowToPlayScreen extends ConsumerStatefulWidget {
   const HowToPlayScreen({super.key, this.firstLaunch = false});
 
   final bool firstLaunch;
 
-  static const _rules = [
-    (PieceKind.pawn, 'Pawn', 'Moves forward 1 square (2 on its first move). Captures diagonally.'),
-    (PieceKind.knight, 'Knight', 'Moves in an L-shape and can jump over other pieces.'),
-    (PieceKind.bishop, 'Bishop', 'Moves any distance diagonally.'),
-    (PieceKind.rook, 'Rook', 'Moves any distance in straight lines: across or up and down.'),
-    (PieceKind.queen, 'Queen', 'Moves any distance in any straight direction.'),
-    (PieceKind.king, 'King', 'Moves one square in any direction. Keep it safe!'),
+  static const specialRules = [
+    ('Check and checkmate',
+        'A king that is attacked is in check, and you must get it out of check. If you can\'t, it\'s checkmate and the game is over.'),
+    ('Castling',
+        'Once per game, the king moves two squares towards a rook and the rook jumps over it. Neither may have moved, and the king may not be in, pass through or land in check.'),
+    ('Promotion', 'A pawn that reaches the far side becomes a queen, rook, bishop or knight. You choose.'),
+    ('En passant',
+        'If a pawn moves two squares and lands beside your pawn, your pawn may capture it as if it had moved one square. Only on the very next move.'),
+    ('Draws', 'Stalemate (no legal move but not in check), the same position three times, 50 moves without a capture or pawn move, or too few pieces to checkmate.'),
   ];
 
-  Future<void> _done(BuildContext context, WidgetRef ref) async {
-    if (firstLaunch) {
+  @override
+  ConsumerState<HowToPlayScreen> createState() => _HowToPlayScreenState();
+}
+
+class _HowToPlayScreenState extends ConsumerState<HowToPlayScreen> {
+  int _selected = 0;
+
+  Future<void> _done() async {
+    if (widget.firstLaunch) {
       await ref.read(settingsProvider.notifier).update((s) => s.copyWith(hasSeenTutorial: true));
-      if (context.mounted) context.go(Routes.home);
+      if (mounted) context.go(Routes.home);
     } else {
       context.canPop() ? context.pop() : context.go(Routes.home);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final demo = pieceDemos[_selected];
+    final theme = ref.watch(settingsProvider.select((s) => s.boardTheme));
+    final boardSize = MediaQuery.sizeOf(context).height < 700 ? 200.0 : 260.0;
+
     return PopScope(
-      canPop: !firstLaunch,
+      canPop: !widget.firstLaunch,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _done(context, ref);
+        if (!didPop) _done();
       },
       child: AppScreen(
         title: 'HOW TO PLAY',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (firstLaunch)
+            if (widget.firstLaunch)
               const Padding(
                 padding: EdgeInsets.only(bottom: AppSpacing.md),
                 child: Text(
@@ -59,38 +75,106 @@ class HowToPlayScreen extends ConsumerWidget {
                   style: AppTextStyles.body,
                 ),
               ),
-            for (final (kind, name, rule) in _rules)
+            Row(
+              children: [
+                for (final (i, d) in pieceDemos.indexed)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: _PieceTab(
+                        key: ValueKey('demo-${d.kind.name}'),
+                        demo: d,
+                        selected: i == _selected,
+                        onTap: () => setState(() => _selected = i),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Center(
+              child: SizedBox.square(
+                dimension: boardSize,
+                // A new key restarts the demo when another piece is chosen.
+                child: PieceDemoBoard(key: ValueKey(demo.kind), demo: demo, theme: theme),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const Text('Tap the board to see the next move.', textAlign: TextAlign.center, style: AppTextStyles.caption),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '${demo.name}: ', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  TextSpan(text: demo.rule),
+                ]),
+                key: const ValueKey('demo-rule'),
+                style: AppTextStyles.body,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const Text('SPECIAL RULES', style: AppTextStyles.sectionLabel),
+            const SizedBox(height: AppSpacing.sm),
+            for (final (title, text) in HowToPlayScreen.specialRules)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: AppCard(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm + 2),
-                  child: Row(
-                    children: [
-                      PieceView(piece: Piece(Side.white, kind), size: 40),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Text.rich(
-                          TextSpan(children: [
-                            TextSpan(text: '$name: ', style: const TextStyle(fontWeight: FontWeight.w800)),
-                            TextSpan(text: rule),
-                          ]),
-                          style: AppTextStyles.body,
-                        ),
-                      ),
-                    ],
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: '$title: ', style: const TextStyle(fontWeight: FontWeight.w800)),
+                      TextSpan(text: text),
+                    ]),
+                    style: AppTextStyles.body.copyWith(fontSize: 14),
                   ),
                 ),
               ),
-            const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'Check: the king is attacked. Checkmate: it cannot escape — game over.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.caption,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            PillButton(label: 'Got it', tone: ButtonTone.primary, onPressed: () => _done(context, ref)),
+            const SizedBox(height: AppSpacing.md),
+            PillButton(label: 'Got it', tone: ButtonTone.primary, onPressed: _done),
             const SizedBox(height: AppSpacing.md),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One piece in the selector row; the chosen one is outlined in gold.
+class _PieceTab extends StatelessWidget {
+  const _PieceTab({super.key, required this.demo, required this.selected, required this.onTap});
+
+  final PieceDemo demo;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: demo.name,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? AppColors.deepPurple : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: selected ? AppColors.gold : Colors.transparent, width: 2),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: LayoutBuilder(
+                builder: (context, c) => Center(
+                  child: PieceView(piece: Piece(Side.white, demo.kind), size: c.maxWidth * 0.8),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
