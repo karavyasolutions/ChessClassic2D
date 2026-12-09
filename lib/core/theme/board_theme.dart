@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'app_colors.dart';
-
 /// Visual configuration for the chessboard.
 ///
 /// New board themes are added to [BoardTheme.all]; the selected theme id is
@@ -87,35 +85,6 @@ class BoardTheme {
 
   Color labelOn(bool lightSquare) => coordinateColor ?? (lightSquare ? darkSquare : this.lightSquare);
 
-  /// Default: lavender and electric violet.
-  static const neon = BoardTheme(
-    id: 'neon',
-    name: 'Neon',
-    lightSquare: Color(0xFFEEE8FF),
-    darkSquare: Color(0xFF8C6CF0),
-    pieceSet: 'classic',
-  );
-
-  static const ocean = BoardTheme(
-    id: 'ocean',
-    name: 'Ocean',
-    lightSquare: Color(0xFFE5F3FF),
-    darkSquare: Color(0xFF4C8EDB),
-    pieceSet: 'classic',
-    glow: Color(0x660EA5E9),
-  );
-
-  static const mint = BoardTheme(
-    id: 'mint',
-    name: 'Mint',
-    lightSquare: Color(0xFFE9FBF2),
-    darkSquare: Color(0xFF3DB58A),
-    pieceSet: 'classic',
-    glow: Color(0x552EE59D),
-    selected: Color(0xA6FFCF4D),
-    lastMove: Color(0x6622D3EE),
-  );
-
   /// Dark frosted glass with a cyan edge light; fits the Neon Pop look.
   static const midnightGlass = BoardTheme(
     id: 'midnight_glass',
@@ -188,25 +157,9 @@ class BoardTheme {
     hint: Color(0x8C4F7CFF),
   );
 
-  /// The original cream and purple board from the first mockups.
-  static const classic = BoardTheme(
-    id: 'classic',
-    name: 'Classic',
-    lightSquare: AppColors.cream,
-    darkSquare: AppColors.purple,
-    pieceSet: 'classic',
-    selected: Color(0xCCFFD34E),
-    lastMove: Color(0x80FFD34E),
-    legalMove: Color(0xFF27BB79),
-    hint: Color(0xAA2695F0),
-    frame: Color(0xFFB9B3DE),
-    glow: Color(0x00000000),
-    radius: 2,
-  );
+  static const all = <BoardTheme>[walnut, marble, tournament, midnightGlass];
 
-  static const all = <BoardTheme>[neon, ocean, mint, midnightGlass, walnut, marble, tournament, classic];
-
-  static const defaultTheme = neon;
+  static const defaultTheme = walnut;
 
   static BoardTheme byId(String? id) => all.firstWhere((t) => t.id == id, orElse: () => defaultTheme);
 }

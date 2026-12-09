@@ -12,7 +12,7 @@ class AppSettings {
     this.showLegalMoves = true,
     this.confirmResign = true,
     this.showCoordinates = true,
-    this.boardThemeId = 'neon',
+    this.boardThemeId = 'walnut',
     this.lastColor = ColorChoice.white,
     this.lastDifficulty = Difficulty.easy,
     this.lastTimeControl = TimeControl.defaultValue,

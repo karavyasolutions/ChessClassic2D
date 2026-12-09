@@ -11,6 +11,7 @@ import '../../../shared/widgets/board/board_illustration.dart';
 import '../../../shared/widgets/feedback_states.dart';
 import '../../../shared/widgets/pill_button.dart';
 import '../../../shared/widgets/aurora_background.dart';
+import '../../settings/providers/settings_providers.dart';
 import '../app_startup.dart';
 
 /// Screen 1: logo, board illustration, loading indicator.
@@ -50,6 +51,7 @@ class SplashScreen extends ConsumerWidget {
                       child: FractionallySizedBox(
                         widthFactor: 0.8,
                         child: BoardIllustration(
+                          theme: ref.watch(settingsProvider.select((s) => s.boardTheme)),
                           pieces: ref.watch(piecesReadyProvider).hasValue ? _art : const [],
                         ),
                       ),
@@ -82,10 +84,7 @@ class _StartupError extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'Something went wrong while loading.',
-          style: AppTextStyles.body.copyWith(color: AppColors.red),
-        ),
+        Text('Something went wrong while loading.', style: AppTextStyles.body.copyWith(color: AppColors.red)),
         const SizedBox(height: AppSpacing.md),
         PillButton(label: 'Try again', compact: true, onPressed: onRetry),
       ],

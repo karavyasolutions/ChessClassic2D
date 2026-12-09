@@ -15,9 +15,10 @@ Sources: `chess.md` (requirements), `../Chess_Game_Plan.pdf` (product/design spe
 | Undo | **Removed** (2026-12-09): moves can't be taken back at any level |
 | Saved games | **Removed** (2026-12-09): no Saved Games screen, no Continue, no Save Game in the menu, no database |
 | Puzzles | **Removed** (2026-12-09): no Puzzles screen or dataset |
-| Visual design | **Changed** (2026-12-09, at the owner's request): the "Neon Pop" redesign (dark aurora background, glass cards, gradient buttons, Poppins, rounded glowing board, Neon board theme by default) replaces the PDF's retro look. Screen content and flows still follow the PDF. See `docs/reports/REDESIGN_REPORT.md` |
+| Visual design | **Changed** (2026-12-09, at the owner's request): the "Neon Pop" redesign (dark aurora background, glass cards, gradient buttons, Poppins, rounded glowing board) replaces the PDF's retro look. Screen content and flows still follow the PDF. See `docs/reports/REDESIGN_REPORT.md` |
+| Board themes | **Changed** (2026-12-09): only the textured themes remain: Walnut (default), Marble, Tournament, Midnight Glass. Neon, Ocean, Mint and Classic were removed at the owner's request; phones that stored one of them fall back to Walnut. See `docs/reports/BOARD_THEMES_REPORT.md` |
 | Hints | Unlimited Beginner/Easy, 3 per game Medium, none Hard |
-| Privacy policy | In-app placeholder now; hosted URL needed before Play release (**reminder at Phase 7**) |
+| Privacy policy | In-app text is the owner's "Disclaimer & Privacy Policy" (2026-12-09). It says the app *may* show ads, offer in-app purchases and collect data through partners; V1 does none of these, so the Play Console Data safety form must describe what the app actually does. Hosted URL needed before Play release (**reminder at Phase 7**) |
 | Git | Local repo, commit per phase, **no push without permission** |
 | Testing | Android is the target; Chrome (Flutter web) used for development UI checks |
 

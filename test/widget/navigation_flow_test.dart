@@ -5,6 +5,7 @@ import 'package:chess_game/features/home/screens/home_screen.dart';
 import 'package:chess_game/features/how_to_play/screens/how_to_play_screen.dart';
 import 'package:chess_game/features/new_game/screens/new_game_screen.dart';
 import 'package:chess_game/features/settings/providers/settings_providers.dart';
+import 'package:chess_game/features/settings/screens/privacy_policy_screen.dart';
 import 'package:chess_game/features/settings/screens/settings_screen.dart';
 import 'package:chess_game/shared/widgets/board/chess_board.dart';
 import 'package:chess_game/shared/widgets/board/piece_view.dart';
@@ -185,16 +186,22 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('settings.sound'), isFalse);
 
-    // Board theme: Neon by default; picking Ocean saves it at once.
-    expect(container.read(settingsProvider).boardTheme, BoardTheme.neon);
-    await tester.tap(find.byKey(const ValueKey('theme-ocean')));
+    // Board theme: Walnut by default; picking Marble saves it at once.
+    expect(container.read(settingsProvider).boardTheme, BoardTheme.walnut);
+    await tester.tap(find.byKey(const ValueKey('theme-marble')));
     await tester.pumpAndSettle();
-    expect(container.read(settingsProvider).boardTheme, BoardTheme.ocean);
-    expect(prefs.getString('settings.boardThemeId'), 'ocean');
+    expect(container.read(settingsProvider).boardTheme, BoardTheme.marble);
+    expect(prefs.getString('settings.boardThemeId'), 'marble');
 
     await tester.ensureVisible(find.text('Privacy Policy'));
     await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
-    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('Disclaimer & Privacy Policy'), findsOneWidget);
+    for (final (title, _) in PrivacyPolicyScreen.sections) {
+      await tester.scrollUntilVisible(find.text(title), 200);
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+    await tester.scrollUntilVisible(find.text(PrivacyPolicyScreen.copyright), 200);
+    expect(find.text('Thank you for playing! Enjoy responsibly.'), findsOneWidget);
   });
 }

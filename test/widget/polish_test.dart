@@ -118,18 +118,23 @@ void main() {
   });
 
   group('board themes', () {
-    testWidgets('choosing Walnut gives the game a wooden board and Staunton pieces', (tester) async {
+    testWidgets('the game follows the chosen theme: board texture and piece set', (tester) async {
+      String texture() =>
+          (tester.widget<Image>(find.byKey(const ValueKey('board-texture'))).image as AssetImage).assetName;
+      Set<String> sets() => tester.widgetList<PieceView>(find.byType(PieceView)).map((p) => p.set).toSet();
+
       await openGame(tester, twoPlayers());
-      expect(find.byKey(const ValueKey('board-texture')), findsNothing, reason: 'Neon is flat colours');
+      expect(texture(), 'assets/boards/walnut.jpg', reason: 'Walnut is the default');
+      expect(sets(), {'staunton'});
 
       final container = ProviderScope.containerOf(tester.element(find.byType(GameScreen)));
+      container.read(settingsProvider.notifier).update((s) => s.copyWith(boardThemeId: BoardTheme.midnightGlass.id));
+      await tester.pumpAndSettle();
+      expect(texture(), 'assets/boards/midnight_glass.jpg');
+      expect(sets(), {'classic'});
+
       container.read(settingsProvider.notifier).update((s) => s.copyWith(boardThemeId: BoardTheme.walnut.id));
       await tester.pumpAndSettle();
-
-      final texture = tester.widget<Image>(find.byKey(const ValueKey('board-texture')));
-      expect((texture.image as AssetImage).assetName, 'assets/boards/walnut.jpg');
-      final sets = tester.widgetList<PieceView>(find.byType(PieceView)).map((p) => p.set).toSet();
-      expect(sets, {'staunton'});
 
       // Captured pieces in the player bar match the board.
       await tapMove(tester, 'e2', 'e4');

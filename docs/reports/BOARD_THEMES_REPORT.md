@@ -61,3 +61,13 @@ Screenshots: [`themes/themes_1.png`](themes/themes_1.png) shows Neon, Ocean, Min
 
 - More themes from the earlier list, such as Slate, Galaxy and Paper Sketch, or seasonal boards.
 - A separate "Piece style" setting, if you'd like to mix any board with any piece set.
+
+## Update (same day): flat themes removed
+
+At your request, **Neon, Ocean, Mint and Classic were removed**.
+
+- Settings now offers four boards in one row: **Walnut (the new default)**, Marble, Tournament and Midnight.
+- Phones that had stored one of the removed themes switch to Walnut automatically.
+- The board art on the splash screen and Home now follows the chosen theme.
+- The Classic piece set stays, because Midnight uses it.
+- Tests updated: **262 tests pass**. The per-theme drawing test now runs for the four remaining themes, and a new check covers the removed theme ids.

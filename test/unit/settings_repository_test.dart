@@ -59,6 +59,6 @@ void main() {
         .load();
     expect(s.lastDifficulty, const AppSettings().lastDifficulty);
     expect(s.lastTimeControl, TimeControl.defaultValue);
-    expect(s.boardTheme.id, 'neon');
+    expect(s.boardTheme.id, 'walnut');
   });
 }

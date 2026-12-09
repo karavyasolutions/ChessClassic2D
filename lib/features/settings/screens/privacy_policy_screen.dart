@@ -7,22 +7,49 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_screen.dart';
 import '../../../shared/widgets/pill_button.dart';
 
-/// In-app privacy policy.
+/// In-app disclaimer and privacy policy (text supplied by the owner).
 ///
-/// PLACEHOLDER: the final text must match the hosted policy whose URL is
-/// entered in Play Console (to be provided before release — Phase 7).
-/// The statements below describe what the app actually does in V1.
+/// Before release (Phase 7) this must match the hosted policy whose URL is
+/// entered in Play Console, and the Play Console Data safety answers.
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
-  static const _sections = [
-    ('Summary', 'Chess works completely offline. It does not collect, share or sell personal data.'),
-    ('Data stored on your device', 'Only your settings are stored, and only on this device. Games are not saved. '
-        'They are removed when you uninstall the app or clear its data.'),
-    ('Internet and permissions', 'The app does not use the internet, has no accounts, no ads and no analytics.'),
-    ('Children', 'The app is suitable for all ages and collects no information from anyone.'),
-    ('Contact', 'Contact details will be added here before release.'),
+  static const heading = 'Disclaimer & Privacy Policy';
+
+  static const intro = 'This application is designed strictly for entertainment purposes only.';
+
+  static const sections = [
+    (
+      '1. User Responsibility',
+      'You use this application entirely at your own risk. We are not responsible for any loss, damage or harm '
+          'resulting from its use, to the extent permitted by applicable law.',
+    ),
+    (
+      '2. Advertisements',
+      'This application may display advertisements provided by third-party advertising partners. We are not '
+          'responsible for third-party advertisements, products, services or external links.',
+    ),
+    (
+      '3. In-App Purchases',
+      'This application may offer optional in-app purchases. All purchases are subject to the applicable '
+          "platform's payment, refund and cancellation policies. Please review purchases carefully before confirming.",
+    ),
+    (
+      '4. Privacy',
+      'We respect your privacy. The application or its third-party partners may collect certain information for '
+          'advertising, analytics and app functionality, as described in the applicable privacy policy.',
+    ),
+    (
+      '5. No Guarantee',
+      'We do not guarantee uninterrupted, error-free operation or availability of the application. We are not '
+          'liable for technical issues, device problems or data loss, to the extent permitted by law.',
+    ),
+    ('6. Acceptance', 'By using this application, you agree to this disclaimer and applicable terms.'),
   ];
+
+  static const closing = 'Thank you for playing! Enjoy responsibly.';
+
+  static const copyright = '© All Rights Reserved';
 
   @override
   Widget build(BuildContext context) {
@@ -31,14 +58,25 @@ class PrivacyPolicyScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (heading, text) in _sections)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(header: true, child: Text(heading, style: AppTextStyles.sectionLabel)),
+                const SizedBox(height: AppSpacing.xs),
+                const Text(intro, style: AppTextStyles.body),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (final (title, text) in sections)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(heading, style: AppTextStyles.sectionLabel),
+                    Text(title, style: AppTextStyles.sectionLabel),
                     const SizedBox(height: AppSpacing.xs),
                     Text(text, style: AppTextStyles.body),
                   ],
@@ -46,8 +84,9 @@ class PrivacyPolicyScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppSpacing.sm),
-          const Text('Draft policy — last updated: to be set at release.',
-              textAlign: TextAlign.center, style: AppTextStyles.caption),
+          const Text(closing, textAlign: TextAlign.center, style: AppTextStyles.body),
+          const SizedBox(height: AppSpacing.xs),
+          const Text(copyright, textAlign: TextAlign.center, style: AppTextStyles.caption),
           const SizedBox(height: AppSpacing.lg),
           PillButton(
             label: 'Back',

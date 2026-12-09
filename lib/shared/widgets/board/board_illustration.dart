@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../chess/models/board_position.dart';
 import '../../../chess/models/piece.dart';
+import '../../../core/theme/board_theme.dart';
 import 'chess_board.dart';
 import 'piece_view.dart';
 
@@ -19,12 +20,14 @@ class IllustrationPiece {
 }
 
 /// Empty board with oversized pieces standing on it (Splash and Home art).
-/// Pieces fade and rise in when [animate] is true.
+/// Pieces fade and rise in when [animate] is true. Drawn in the player's
+/// chosen [theme], so the art matches their board.
 class BoardIllustration extends StatelessWidget {
-  const BoardIllustration({super.key, required this.pieces, this.animate = true});
+  const BoardIllustration({super.key, required this.pieces, this.animate = true, this.theme = BoardTheme.defaultTheme});
 
   final List<IllustrationPiece> pieces;
   final bool animate;
+  final BoardTheme theme;
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +39,8 @@ class BoardIllustration extends StatelessWidget {
           return Stack(
             clipBehavior: Clip.none,
             children: [
-              const Positioned.fill(
-                child: ChessBoard(position: BoardPosition({}), showCoordinates: false),
+              Positioned.fill(
+                child: ChessBoard(position: const BoardPosition({}), theme: theme, showCoordinates: false),
               ),
               for (final (i, p) in pieces.indexed)
                 Align(
@@ -50,7 +53,7 @@ class BoardIllustration extends StatelessWidget {
                       opacity: t.clamp(0, 1),
                       child: Transform.translate(offset: Offset(0, (1 - t) * 24), child: child),
                     ),
-                    child: PieceView(piece: p.piece, size: size * p.scale),
+                    child: PieceView(piece: p.piece, size: size * p.scale, set: theme.pieceSet),
                   ),
                 ),
             ],

@@ -20,19 +20,20 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final pubspec = File('pubspec.yaml').readAsStringSync();
 
-  test('theme ids are unique and byId falls back to Neon', () {
+  test('theme ids are unique and byId falls back to Walnut', () {
     final ids = BoardTheme.all.map((t) => t.id).toList();
     expect(ids.toSet().length, ids.length);
     expect(BoardTheme.byId('walnut'), BoardTheme.walnut);
-    expect(BoardTheme.byId('no-such-theme'), BoardTheme.neon);
+    // Includes the flat themes removed on 2026-12-09, still stored on phones.
+    for (final old in ['no-such-theme', 'neon', 'ocean', 'mint', 'classic']) {
+      expect(BoardTheme.byId(old), BoardTheme.walnut, reason: old);
+    }
     expect(BoardTheme.byId(null), BoardTheme.defaultTheme);
   });
 
-  test('the textured themes are Walnut, Marble, Tournament and Midnight Glass', () {
-    expect(
-      BoardTheme.all.where((t) => t.texture != null).map((t) => t.id),
-      unorderedEquals(['walnut', 'marble', 'tournament', 'midnight_glass']),
-    );
+  test('the themes are Walnut, Marble, Tournament and Midnight Glass, all textured', () {
+    expect(BoardTheme.all.map((t) => t.id), ['walnut', 'marble', 'tournament', 'midnight_glass']);
+    expect(BoardTheme.all.every((t) => t.texture != null), isTrue);
     // Only the wood and marble boards have a wide frame with coordinates.
     expect(BoardTheme.all.where((t) => t.hasWideFrame).map((t) => t.id), unorderedEquals(['walnut', 'marble']));
   });
@@ -41,7 +42,7 @@ void main() {
     for (final t in [BoardTheme.walnut, BoardTheme.marble, BoardTheme.tournament]) {
       expect(t.pieceSet, 'staunton', reason: t.id);
     }
-    expect(BoardTheme.neon.pieceSet, 'classic');
+    expect(BoardTheme.midnightGlass.pieceSet, 'classic');
   });
 
   test('every board image exists, is bundled, and boards are square', () {

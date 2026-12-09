@@ -162,6 +162,9 @@ void main() {
     router.push(Routes.settings);
     await settle(tester);
     await shot(tester, '08_settings');
+    router.push(Routes.privacyPolicy);
+    await settle(tester);
+    await shot(tester, '09_privacy');
   });
 
   testWidgets('board themes', (tester) async {

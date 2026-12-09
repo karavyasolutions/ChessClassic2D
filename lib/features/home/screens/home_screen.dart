@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,14 +13,13 @@ import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/app_screen.dart';
 import '../../../shared/widgets/board/board_illustration.dart';
 import '../../../shared/widgets/menu_tile.dart';
+import '../../settings/providers/settings_providers.dart';
 
 /// Screen 2: main menu.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const _art = [
-    IllustrationPiece(Piece(Side.white, PieceKind.king), Alignment.center, 0.72),
-  ];
+  static const _art = [IllustrationPiece(Piece(Side.white, PieceKind.king), Alignment.center, 0.72)];
 
   Future<void> _confirmExit(BuildContext context) async {
     final exit = await showConfirmDialog(
@@ -58,7 +58,13 @@ class HomeScreen extends StatelessWidget {
             Center(
               child: Transform.rotate(
                 angle: -0.08,
-                child: SizedBox(width: artSize, child: const BoardIllustration(pieces: _art)),
+                child: SizedBox(
+                  width: artSize,
+                  child: Consumer(
+                    builder: (context, ref, _) =>
+                        BoardIllustration(pieces: _art, theme: ref.watch(settingsProvider.select((s) => s.boardTheme))),
+                  ),
+                ),
               ),
             ),
             SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xl),
