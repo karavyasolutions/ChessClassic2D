@@ -20,7 +20,7 @@ abstract final class AppColors {
   // Derived surfaces.
   static const background = navy;
 
-  /// Darker purple used for neutral buttons (Saved Games, Back, Undo…).
+  /// Darker purple used for neutral buttons (Settings, Back, Draw…).
   static const deepPurple = Color(0xFF4A2F8C);
 
   /// Card / list-tile surface on the navy background.

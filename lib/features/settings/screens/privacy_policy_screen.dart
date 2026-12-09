@@ -10,14 +10,14 @@ import '../../../shared/widgets/pill_button.dart';
 /// In-app privacy policy.
 ///
 /// PLACEHOLDER: the final text must match the hosted policy whose URL is
-/// entered in Play Console (to be provided before release — Phase 8).
+/// entered in Play Console (to be provided before release — Phase 7).
 /// The statements below describe what the app actually does in V1.
 class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
   static const _sections = [
     ('Summary', 'Chess works completely offline. It does not collect, share or sell personal data.'),
-    ('Data stored on your device', 'Your settings, saved games and puzzle progress are stored only on this device. '
+    ('Data stored on your device', 'Only your settings are stored, and only on this device. Games are not saved. '
         'They are removed when you uninstall the app or clear its data.'),
     ('Internet and permissions', 'The app does not use the internet, has no accounts, no ads and no analytics.'),
     ('Children', 'The app is suitable for all ages and collects no information from anyone.'),

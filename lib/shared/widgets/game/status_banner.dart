@@ -13,7 +13,7 @@ enum StatusKind {
   /// "CHECK!"
   check(AppColors.red),
 
-  /// "Pawn promotion", puzzle prompts.
+  /// "Pawn promotion", draw offers.
   info(AppColors.cyan);
 
   const StatusKind(this.color);
@@ -21,7 +21,7 @@ enum StatusKind {
 }
 
 /// The one-line game status above the board. Animates when the text changes
-/// (the check "pop" in Phase 7 builds on this).
+/// (the check "pop" in Phase 6 builds on this).
 class StatusBanner extends StatelessWidget {
   const StatusBanner({super.key, required this.text, this.kind = StatusKind.turn});
 

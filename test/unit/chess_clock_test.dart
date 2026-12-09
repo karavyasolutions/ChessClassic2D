@@ -89,23 +89,4 @@ void main() {
     c.resume();
     expect(c.isRunning, isFalse);
   });
-
-  test('snapshot and restore give the same times, paused', () {
-    final c = clock(minutes: 15, incrementSeconds: 10)..start(Side.white);
-    now += const Duration(seconds: 20);
-    c.switchAfterMove(Side.white);
-    now += const Duration(seconds: 45);
-
-    final json = c.snapshot().toJson();
-    final restored = ChessClock.restore(ClockSnapshot.fromJson(json), now: fake);
-    expect(restored.remaining(Side.white), const Duration(minutes: 14, seconds: 50));
-    expect(restored.remaining(Side.black), const Duration(minutes: 14, seconds: 15));
-    expect(restored.increment, const Duration(seconds: 10));
-    expect(restored.isPaused, isTrue);
-
-    now += const Duration(minutes: 5); // time passes while the game is closed
-    expect(restored.remaining(Side.black), const Duration(minutes: 14, seconds: 15));
-    restored.resume();
-    expect(restored.runningSide, Side.black);
-  });
 }

@@ -156,6 +156,12 @@ class _BishopGame implements RulesGame {
   }
 
   @override
+  String? sanOf(ChessMove move) {
+    final bishopMove = _moves[move];
+    return bishopMove == null ? null : _game.toSan(bishopMove);
+  }
+
+  @override
   MoveRecord? undo() {
     if (_history.isEmpty) return null;
     _game.undo();

@@ -21,6 +21,16 @@ Treat this PDF as the primary product and design specification.
 - Backend: Not required for Version 1.
 - Authentication: Not required for Version 1.
 
+### Scope changes (2026-12-09)
+
+Removed from the app by the product owner:
+
+- **Undo**: players cannot take moves back, at any level.
+- **Saved games**: games are not saved. There is no Saved Games screen, no Continue button, and no Save Game in the game menu. A game in progress is lost when the player leaves it.
+- **Puzzles**: there is no Puzzles screen or puzzle dataset.
+
+Where the PDF shows these features, this document takes precedence.
+
 The PDF recommends Ionic Vue + Capacitor. However, do not use that technology stack. Translate its requirements into a proper Flutter architecture while preserving the original functionality.
 
 The objective is to create a polished chess application suitable for publishing on Google Play Store, not just a basic chessboard demonstration.
@@ -37,7 +47,7 @@ Use the following technologies, after evaluating their compatibility and mainten
 | Language | Dart |
 | State management | Riverpod or Bloc |
 | Navigation | GoRouter |
-| Local database | SQLite or Hive |
+| Local storage | Key-value settings storage (no database needed) |
 | Chess rules | Reliable Dart chess library |
 | Chess engine | Stockfish or suitable alternative |
 | Background execution | Dart Isolates / Native integration |
@@ -52,7 +62,7 @@ Before implementation, research and evaluate packages for:
 2. FEN and PGN support.
 3. Chessboard rendering.
 4. Stockfish integration.
-5. Local database management.
+5. Local settings storage.
 6. Audio playback.
 7. Application settings.
 8. Background engine processing.
@@ -235,7 +245,6 @@ Requirements:
 - Display chessboard and chess pieces.
 - Show loading text or animation.
 - Load saved settings.
-- Check for unfinished games.
 - Navigate to Home.
 
 ## Screen 2: Home Screen
@@ -244,13 +253,10 @@ Display these options:
 
 1. Play Computer.
 2. Two Players.
-3. Puzzles.
-4. Saved Games.
-5. How to Play.
-6. Settings.
+3. How to Play.
+4. Settings.
 
 Requirements:
-- Display Continue if an unfinished game exists.
 - Navigate correctly to all features.
 - Confirm exit when the user presses Android Back.
 - Maintain a consistent visual design.
@@ -296,7 +302,7 @@ Display:
 - Player information.
 - Player clocks.
 - Current turn indicator.
-- Undo.
+- Draw offer.
 - Hint.
 - Resign.
 - Game menu.
@@ -341,7 +347,6 @@ Requirements:
 - Show captured pieces.
 - Update player clocks.
 - Display whose turn it is.
-- Support undo.
 - Maintain correct game state.
 
 ## Screen 7: Check
@@ -379,15 +384,11 @@ Requirements:
 Display:
 
 - Resume.
-- Save Game.
 - Sound ON/OFF.
 - Home.
 
 Requirements:
 - Pause the chess clock.
-- Save the current game position.
-- Save move history.
-- Save clock information.
 - Resume without losing game state.
 - Confirm when navigating Home with an unfinished game.
 
@@ -408,15 +409,14 @@ Buttons:
 Requirements:
 - Detect the correct winner.
 - Support all draw conditions.
-- Save completed game information.
 - Allow immediate rematch.
 
 ## Screen 11: Game Review
 
-Purpose: Allow users to review completed games.
+Purpose: Allow users to review the game that just finished (opened from the Result screen; games are not stored).
 
 Requirements:
-- Store complete move history.
+- Keep the complete move history of the finished game in memory.
 - Display the chessboard for each move.
 - Show move number.
 - Display standard chess notation.
@@ -424,49 +424,13 @@ Requirements:
 - Provide previous-move navigation.
 - Provide next-move navigation.
 - Provide last-move navigation.
-- Allow returning to Result or Saved Games.
+- Allow returning to Result.
 
 The review board must correctly restore every position in the move sequence.
 
-## Screen 12: Puzzles
+## Screens 12 and 13: removed
 
-Purpose: Help users practise chess tactics.
-
-Requirements:
-- Load puzzles from a bundled JSON dataset.
-- Support Mate in 1.
-- Support Mate in 2.
-- Support tactical puzzles.
-- Display puzzle position.
-- Show whose turn it is.
-- Validate the user's solution.
-- Provide Hint.
-- Provide Skip.
-- Track completed puzzles.
-- Store puzzle progress locally.
-
-Create a clean structure for adding more puzzles later without modifying the application logic.
-
-## Screen 13: Saved Games
-
-Purpose: Resume or review saved games.
-
-Display a list of saved games.
-
-Each entry should contain:
-- Mini chessboard.
-- Game mode.
-- Difficulty, if applicable.
-- Move count.
-- Last played date.
-- Game status.
-
-Requirements:
-- Resume unfinished games.
-- Review completed games.
-- Delete saved games.
-- Ask for confirmation before deleting.
-- Restore the exact saved position and move history.
+Puzzles (12) and Saved Games (13) were removed from scope on 2026-12-09.
 
 ## Screen 14: How to Play
 
@@ -572,14 +536,12 @@ Implement four difficulty levels.
 
 - Frequently makes weaker moves.
 - Allow hints.
-- Allow undo.
 - Show legal-move indicators.
 
 ## Easy
 
 - Approximately 1–2 moves ahead.
 - Allow hints.
-- Allow undo.
 
 ## Medium
 
@@ -639,19 +601,6 @@ Implement the following modes.
 - No computer opponent.
 - Same chess rules as computer mode.
 
-## Puzzles
-
-- Load offline puzzles.
-- Validate solutions.
-- Provide hints.
-- Track progress.
-
-## Saved Games
-
-- Resume unfinished games.
-- Review completed games.
-- Delete saved games.
-
 ---
 
 # 8. Chess Clock
@@ -666,8 +615,6 @@ Requirements:
 - Pause both clocks when the game is paused.
 - Resume correctly.
 - Detect timeout.
-- Save clock information.
-- Restore clock information after reopening the game.
 - Handle Android backgrounding and foregrounding.
 
 Important:
@@ -691,9 +638,6 @@ Bundle or store all required resources locally:
 - Application assets.
 - Sound effects.
 - Chess engine.
-- Puzzle dataset.
-- Saved games.
-- Game history.
 - Application settings.
 
 Requirements:
@@ -701,8 +645,6 @@ Requirements:
 - No authentication.
 - No backend dependency.
 - No internet dependency for computer gameplay.
-- No internet dependency for puzzles.
-- No internet dependency for saved games.
 
 Test the application with:
 - Internet disabled.
@@ -713,28 +655,9 @@ Test the application with:
 
 ---
 
-# 10. Local Database Design
+# 10. Local Storage
 
-Use SQLite or Hive after evaluating which is more appropriate.
-
-Create a clean local persistence architecture.
-
-### Saved Games
-
-Store:
-
-- Game ID.
-- Game mode.
-- Difficulty.
-- Player colors.
-- Current FEN.
-- Move history.
-- PGN, where appropriate.
-- Clock state.
-- Game status.
-- Result.
-- Created date.
-- Updated date.
+Games are not saved, so no database is needed. Only settings are stored on the device.
 
 ### Settings
 
@@ -748,26 +671,10 @@ Store:
 - Last selected difficulty.
 - Last selected time control.
 
-### Puzzle Progress
-
-Store:
-
-- Puzzle ID.
-- Solved status.
-- Number of attempts.
-- Hints used.
-- Completion date.
-
 ### Persistence Requirements
 
-- Save unfinished games.
-- Save completed games.
-- Restore the exact board position.
-- Restore move history.
-- Restore clocks.
-- Restore user preferences.
-- Avoid duplicate game records.
-- Handle database errors safely.
+- Restore user preferences after a restart.
+- Handle storage errors safely (fall back to defaults).
 
 ---
 
@@ -784,7 +691,6 @@ lib/
     constants/
     theme/
     navigation/
-    database/
     services/
     utils/
 
@@ -810,16 +716,8 @@ lib/
       screens/
       widgets/
 
-    puzzles/
-      models/
-      services/
+    result/
       screens/
-      widgets/
-
-    saved_games/
-      models/
-      screens/
-      widgets/
 
     review/
       screens/
@@ -843,7 +741,6 @@ assets/
   logos/
   pieces/
   sounds/
-  puzzles/
   engine/
 
 This structure is a starting point. Adapt it where necessary while maintaining separation of concerns.
@@ -983,61 +880,34 @@ A working single-player chess game against the computer.
 
 Tasks:
 
-1. Undo.
-2. Hint.
-3. Resign.
-4. Draw agreement.
-5. Promotion selection UI.
-6. Game menu.
-7. Pause and resume.
-8. Result screen.
-9. Rematch.
-10. Game completion handling.
+1. Hint.
+2. Resign.
+3. Draw agreement.
+4. Promotion selection UI.
+5. Game menu.
+6. Pause and resume.
+7. Result screen.
+8. Rematch.
+9. Game completion handling.
 
 Expected result:
 
 Complete gameplay experience.
 
-## Phase 5: Local Storage and Game Management
+## Phase 5: Game Review and Learning
 
 Tasks:
 
-1. Configure local database.
-2. Create saved-games schema.
-3. Save unfinished games.
-4. Save completed games.
-5. Restore saved positions.
-6. Restore move history.
-7. Restore clock state.
-8. Implement Saved Games screen.
-9. Implement delete confirmation.
-10. Implement game review.
-11. Save settings.
+1. Implement the Game Review screen for the finished game.
+2. Step through every position (first, previous, next, last).
+3. Show move numbers and standard notation.
+4. Improve How to Play with visual demonstrations.
 
 Expected result:
 
-A complete offline game persistence system.
+Players can replay the game they just finished and learn how the pieces move.
 
-## Phase 6: Puzzles and Learning
-
-Tasks:
-
-1. Create puzzle JSON structure.
-2. Bundle puzzle dataset.
-3. Implement Mate in 1.
-4. Implement Mate in 2.
-5. Implement tactical puzzles.
-6. Validate user moves.
-7. Implement hints.
-8. Implement skip.
-9. Track solved puzzles.
-10. Implement How to Play.
-
-Expected result:
-
-An offline chess learning experience.
-
-## Phase 7: UI Polish and Optimization
+## Phase 6: UI Polish and Optimization
 
 Tasks:
 
@@ -1057,7 +927,7 @@ Expected result:
 
 A polished, production-quality application.
 
-## Phase 8: Production and Release Preparation
+## Phase 7: Production and Release Preparation
 
 Tasks:
 
@@ -1112,7 +982,6 @@ Do not consider the application complete just because the screens look correct.
 
 - [ ] Computer responds correctly.
 - [ ] All four difficulty levels work.
-- [ ] Undo works correctly.
 - [ ] Hints work correctly.
 - [ ] Resignation works correctly.
 - [ ] Draw agreement works correctly.
@@ -1123,22 +992,7 @@ Do not consider the application complete just because the screens look correct.
 
 ### Storage
 
-- [ ] Save unfinished games.
-- [ ] Restore saved games.
-- [ ] Restore exact board position.
-- [ ] Restore move history.
-- [ ] Restore clocks.
-- [ ] Save completed games.
-- [ ] Delete games.
 - [ ] Restore settings after restart.
-
-### Puzzles
-
-- [ ] Load bundled puzzles.
-- [ ] Validate solutions.
-- [ ] Hint works.
-- [ ] Skip works.
-- [ ] Track solved puzzles.
 
 ### Performance and Offline
 
@@ -1256,9 +1110,8 @@ The application must support:
 - Four computer difficulty levels.
 - Complete chess rules.
 - Chess clocks.
-- Undo, hints, resignation, and draw.
-- Game saving and reviewing.
-- Chess puzzles.
+- Hints, resignation, and draw offers.
+- Reviewing the finished game.
 - How to Play.
 - Settings.
 - Offline operation.

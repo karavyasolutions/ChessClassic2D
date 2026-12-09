@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Rounded surface used for list items (Saved Games, How to Play rows,
+/// Rounded surface used for list items (How to Play rows,
 /// Settings groups).
 class AppCard extends StatelessWidget {
   const AppCard({
@@ -18,7 +18,7 @@ class AppCard extends StatelessWidget {
   final VoidCallback? onTap;
   final EdgeInsets padding;
 
-  /// Light outline as on the Saved Games mockup.
+  /// Light outline as in the mockups.
   final bool outlined;
 
   @override

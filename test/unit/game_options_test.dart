@@ -7,10 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Difficulty help rules (agreed spec)', () {
-    test('undo only on Beginner and Easy', () {
-      expect(Difficulty.values.where((d) => d.allowsUndo), [Difficulty.beginner, Difficulty.easy]);
-    });
-
     test('hints: unlimited Beginner/Easy, 3 on Medium, none on Hard', () {
       expect(Difficulty.beginner.hintLimit, isNull);
       expect(Difficulty.easy.hintLimit, isNull);

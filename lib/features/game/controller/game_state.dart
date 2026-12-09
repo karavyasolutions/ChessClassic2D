@@ -17,6 +17,17 @@ class PendingPromotion {
   final Side side;
 }
 
+/// A suggested move for the player, shown on the board.
+@immutable
+class HintSuggestion {
+  const HintSuggestion(this.move, this.san);
+
+  final ChessMove move;
+
+  /// The move in standard notation, e.g. `Nf3`.
+  final String san;
+}
+
 /// Immutable snapshot of a game, rebuilt after every change. Widgets read
 /// this; only [GameController] creates it.
 @immutable
@@ -33,6 +44,11 @@ class GameState {
     this.promotion,
     this.thinking = false,
     this.paused = false,
+    this.hint,
+    this.hintLoading = false,
+    this.hintsUsed = 0,
+    this.drawOfferPending = false,
+    this.drawOfferBlockedUntil = 0,
   });
 
   final GameConfig config;
@@ -57,10 +73,49 @@ class GameState {
   /// The computer is choosing its move.
   final bool thinking;
 
-  /// Clocks are stopped (app in the background; game menu in Phase 4).
+  /// Clocks are stopped (game menu open or app in the background).
   final bool paused;
 
+  /// The move suggested by the last hint, until the player moves.
+  final HintSuggestion? hint;
+
+  /// The engine is working out a hint.
+  final bool hintLoading;
+
+  final int hintsUsed;
+
+  /// The computer is deciding whether to accept a draw offer.
+  final bool drawOfferPending;
+
+  /// After a declined offer, no new offer until the game reaches this many
+  /// half-moves.
+  final int drawOfferBlockedUntil;
+
   bool get isOver => outcome != null;
+
+  /// A human may move the side to move (not the computer's turn).
+  bool get humanToMove => !config.vsComputer || turn == config.humanSide;
+
+  /// Hints allowed per game: `null` = unlimited, `0` = none. Two-player
+  /// games have no hints.
+  int? get hintLimit => config.vsComputer ? config.difficulty!.hintLimit : 0;
+
+  bool get hintsAllowed => hintLimit != 0;
+
+  /// Hints still available; `null` = unlimited.
+  int? get hintsLeft {
+    final limit = hintLimit;
+    return limit == null ? null : (limit - hintsUsed).clamp(0, limit);
+  }
+
+  bool get _canAct => !isOver && !paused && promotion == null && !drawOfferPending;
+
+  bool get canRequestHint =>
+      _canAct && hintsAllowed && hintsLeft != 0 && humanToMove && !hintLoading && hint == null;
+
+  bool get canOfferDraw => _canAct && humanToMove && history.length >= drawOfferBlockedUntil;
+
+  bool get canResign => _canAct;
 
   MoveRecord? get lastMove => history.isEmpty ? null : history.last;
 
@@ -106,6 +161,11 @@ class GameState {
     PendingPromotion? Function()? promotion,
     bool? thinking,
     bool? paused,
+    HintSuggestion? Function()? hint,
+    bool? hintLoading,
+    int? hintsUsed,
+    bool? drawOfferPending,
+    int? drawOfferBlockedUntil,
   }) =>
       GameState(
         config: config,
@@ -119,5 +179,10 @@ class GameState {
         promotion: promotion == null ? this.promotion : promotion(),
         thinking: thinking ?? this.thinking,
         paused: paused ?? this.paused,
+        hint: hint == null ? this.hint : hint(),
+        hintLoading: hintLoading ?? this.hintLoading,
+        hintsUsed: hintsUsed ?? this.hintsUsed,
+        drawOfferPending: drawOfferPending ?? this.drawOfferPending,
+        drawOfferBlockedUntil: drawOfferBlockedUntil ?? this.drawOfferBlockedUntil,
       );
 }

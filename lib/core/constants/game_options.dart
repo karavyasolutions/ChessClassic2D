@@ -12,20 +12,18 @@ enum GameMode {
 
 /// Computer strength and the help each level allows (PDF §4 + agreed rules).
 enum Difficulty {
-  beginner('Beginner', allowsUndo: true, hintLimit: null, forcesLegalMoves: true),
-  easy('Easy', allowsUndo: true, hintLimit: null, forcesLegalMoves: false),
-  medium('Medium', allowsUndo: false, hintLimit: 3, forcesLegalMoves: false),
-  hard('Hard', allowsUndo: false, hintLimit: 0, forcesLegalMoves: false);
+  beginner('Beginner', hintLimit: null, forcesLegalMoves: true),
+  easy('Easy', hintLimit: null, forcesLegalMoves: false),
+  medium('Medium', hintLimit: 3, forcesLegalMoves: false),
+  hard('Hard', hintLimit: 0, forcesLegalMoves: false);
 
   const Difficulty(
     this.label, {
-    required this.allowsUndo,
     required this.hintLimit,
     required this.forcesLegalMoves,
   });
 
   final String label;
-  final bool allowsUndo;
 
   /// Hints per game. `null` = unlimited, `0` = none.
   final int? hintLimit;
@@ -80,6 +78,7 @@ class GameConfig {
     required this.timeControl,
     this.difficulty,
     this.humanSide = Side.white,
+    this.colorChoice = ColorChoice.white,
     this.autoFlip = false,
     this.startFen,
   }) : assert(mode == GameMode.twoPlayers || difficulty != null,
@@ -95,6 +94,10 @@ class GameConfig {
   /// side). For two-player games this is the side at the bottom initially.
   final Side humanSide;
 
+  /// What the player picked on New Game; [ColorChoice.random] is drawn
+  /// again for a rematch.
+  final ColorChoice colorChoice;
+
   /// Two players: rotate the board after every move.
   final bool autoFlip;
 
@@ -102,4 +105,16 @@ class GameConfig {
   final String? startFen;
 
   bool get vsComputer => mode == GameMode.computer;
+
+  /// Settings for a new game with the same options. Always a new object, so
+  /// the rematch gets its own game controller.
+  GameConfig rematch([Random? random]) => GameConfig(
+        mode: mode,
+        timeControl: timeControl,
+        difficulty: difficulty,
+        humanSide: vsComputer && colorChoice == ColorChoice.random ? colorChoice.resolve(random) : humanSide,
+        colorChoice: colorChoice,
+        autoFlip: autoFlip,
+        startFen: startFen,
+      );
 }

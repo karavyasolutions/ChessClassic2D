@@ -30,6 +30,9 @@ final testTime = TestTime();
 /// legal move, or the move given in [script] for a position.
 class FakeEngine implements ChessEngine {
   final Map<String, String> script = {};
+
+  /// Evaluation returned with every move (for the side to move).
+  int scoreCp = 0;
   int requests = 0;
   int cancels = 0;
 
@@ -40,7 +43,7 @@ class FakeEngine implements ChessEngine {
     if (legal.isEmpty) return null;
     final placement = request.fen.split(' ').first;
     final uci = script[placement] ?? legal.first.uci;
-    return EngineMove(uci: uci, scoreCp: 0, depth: 1, nodes: 1);
+    return EngineMove(uci: uci, scoreCp: scoreCp, depth: 1, nodes: 1);
   }
 
   @override

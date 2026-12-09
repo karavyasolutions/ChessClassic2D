@@ -14,9 +14,8 @@ final piecesReadyProvider = FutureProvider<void>((ref) {
 
 /// Stage 2: everything needed before leaving the splash screen.
 ///
-/// Settings are already read from storage loaded in `main()`. Later phases add
-/// opening the database and the unfinished-game check (Phase 5) and
-/// preloading sounds (Phase 7) here.
+/// Settings are already read from storage loaded in `main()`. Preloading
+/// sounds (Phase 6) is added here later.
 final appStartupProvider = FutureProvider<StartupDestination>((ref) async {
   await ref.watch(piecesReadyProvider.future);
 

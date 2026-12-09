@@ -7,7 +7,6 @@ import 'package:chess_game/features/settings/providers/settings_providers.dart';
 import 'package:chess_game/features/settings/screens/settings_screen.dart';
 import 'package:chess_game/shared/widgets/board/chess_board.dart';
 import 'package:chess_game/shared/widgets/board/piece_view.dart';
-import 'package:chess_game/shared/widgets/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart' show Switch;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,12 +41,14 @@ void main() {
   });
 
   group('Home', () {
-    testWidgets('shows the six menu options and no Continue without a saved game', (tester) async {
+    testWidgets('shows the four menu options (no puzzles or saved games)', (tester) async {
       await pumpChessApp(tester);
-      for (final label in ['PLAY COMPUTER', 'TWO PLAYERS', 'PUZZLES', 'SAVED GAMES', 'HOW TO PLAY', 'SETTINGS']) {
+      for (final label in ['PLAY COMPUTER', 'TWO PLAYERS', 'HOW TO PLAY', 'SETTINGS']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
-      expect(find.text('CONTINUE'), findsNothing);
+      for (final removed in ['PUZZLES', 'SAVED GAMES', 'CONTINUE']) {
+        expect(find.text(removed), findsNothing, reason: removed);
+      }
     });
 
     testWidgets('Android back asks to confirm exit; Cancel stays on Home', (tester) async {
@@ -77,22 +78,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls.map((c) => c.method), contains('SystemNavigator.pop'));
     });
-
-    for (final (label, page) in [
-      ('PUZZLES', 'PUZZLES'),
-      ('SAVED GAMES', 'SAVED GAMES'),
-    ]) {
-      testWidgets('$label opens its (placeholder) page and Back returns Home', (tester) async {
-        await pumpChessApp(tester);
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        expect(find.byType(PlaceholderScreen), findsOneWidget);
-        expect(find.text(page), findsOneWidget);
-        await tester.tap(find.text('BACK'));
-        await tester.pumpAndSettle();
-        expect(find.byType(HomeScreen), findsOneWidget);
-      });
-    }
 
     testWidgets('How to Play opens and Got it returns Home', (tester) async {
       await pumpChessApp(tester);

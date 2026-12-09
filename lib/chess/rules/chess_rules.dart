@@ -49,7 +49,12 @@ abstract interface class RulesGame {
   MoveRecord? play(ChessMove move);
 
   /// Takes back the last move. Returns it, or `null` if there is none.
+  /// (Used by tests; players can't take moves back.)
   MoveRecord? undo();
+
+  /// [move] in standard notation (`Nf3`, `exd5`, `O-O`, `e8=Q+`) without
+  /// playing it, or `null` if it is illegal here.
+  String? sanOf(ChessMove move);
 }
 
 extension RulesGameQueries on RulesGame {

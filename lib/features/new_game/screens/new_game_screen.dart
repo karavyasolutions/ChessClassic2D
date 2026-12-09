@@ -48,6 +48,7 @@ class _NewGameScreenState extends ConsumerState<NewGameScreen> {
       timeControl: _time,
       difficulty: _vsComputer ? _difficulty : null,
       humanSide: _vsComputer ? _color.resolve() : Side.white,
+      colorChoice: _color,
       autoFlip: !_vsComputer && _autoFlip,
     );
 

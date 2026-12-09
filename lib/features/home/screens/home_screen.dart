@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,10 +12,9 @@ import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/app_screen.dart';
 import '../../../shared/widgets/board/board_illustration.dart';
 import '../../../shared/widgets/pill_button.dart';
-import '../providers/unfinished_game_provider.dart';
 
 /// Screen 2: main menu.
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   static const _art = [
@@ -35,8 +33,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final hasUnfinished = ref.watch(hasUnfinishedGameProvider).value ?? false;
+  Widget build(BuildContext context) {
     // Short phones: smaller art and gaps so all options fit without scrolling.
     final height = MediaQuery.sizeOf(context).height;
     final compact = height < 700;
@@ -60,16 +57,6 @@ class HomeScreen extends ConsumerWidget {
               child: SizedBox(width: artSize, child: const BoardIllustration(pieces: _art)),
             ),
             SizedBox(height: compact ? AppSpacing.md : AppSpacing.lg),
-            if (hasUnfinished) ...[
-              PillButton(
-                label: 'Continue',
-                tone: ButtonTone.highlight,
-                icon: Icons.play_arrow_rounded,
-                // Resuming arrives with saved games (Phase 5).
-                onPressed: () => context.push(Routes.savedGames),
-              ),
-              gap,
-            ],
             PillButton(
               label: 'Play Computer',
               tone: ButtonTone.primary,
@@ -80,18 +67,6 @@ class HomeScreen extends ConsumerWidget {
               label: 'Two Players',
               tone: ButtonTone.secondary,
               onPressed: () => context.push(Routes.newGameFor(GameMode.twoPlayers.name)),
-            ),
-            gap,
-            PillButton(
-              label: 'Puzzles',
-              tone: ButtonTone.accent,
-              onPressed: () => context.push(Routes.puzzles),
-            ),
-            gap,
-            PillButton(
-              label: 'Saved Games',
-              tone: ButtonTone.neutral,
-              onPressed: () => context.push(Routes.savedGames),
             ),
             gap,
             PillButton(

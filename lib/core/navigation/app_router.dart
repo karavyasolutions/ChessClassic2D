@@ -6,6 +6,8 @@ import '../../features/game/screens/game_screen.dart';
 import '../../features/home/screens/home_screen.dart';
 import '../../features/how_to_play/screens/how_to_play_screen.dart';
 import '../../features/new_game/screens/new_game_screen.dart';
+import '../../features/result/game_result.dart';
+import '../../features/result/screens/result_screen.dart';
 import '../../features/settings/screens/privacy_policy_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/splash/screens/splash_screen.dart';
@@ -63,9 +65,11 @@ GoRouter createAppRouter() => GoRouter(
     _route(Routes.tutorial, (_) => const HowToPlayScreen(firstLaunch: true)),
     _route(Routes.settings, (_) => const SettingsScreen()),
     _route(Routes.privacyPolicy, (_) => const PrivacyPolicyScreen()),
-    _route(Routes.puzzles, (_) => const PlaceholderScreen(title: 'PUZZLES', phase: 6)),
-    _route(Routes.savedGames, (_) => const PlaceholderScreen(title: 'SAVED GAMES', phase: 5)),
-    _route(Routes.result, (_) => const PlaceholderScreen(title: 'RESULT', phase: 4)),
+    GoRoute(
+      path: Routes.result,
+      redirect: (context, state) => state.extra is GameResult ? null : Routes.home,
+      pageBuilder: (context, state) => _page(state, ResultScreen(result: state.extra! as GameResult)),
+    ),
     _route(Routes.review, (_) => const PlaceholderScreen(title: 'REVIEW', phase: 5)),
   ],
 );

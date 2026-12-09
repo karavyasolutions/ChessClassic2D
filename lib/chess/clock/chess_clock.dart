@@ -15,16 +15,8 @@ class ChessClock {
     required Duration initial,
     this.increment = Duration.zero,
     TimeSource? now,
-  })  : _now = now ?? _stopwatchSource(),
+  })  : _now = now ?? monotonicTimeSource(),
         _remaining = {Side.white: initial, Side.black: initial};
-
-  /// Rebuilds a clock from [snapshot]. It comes back paused: call [resume]
-  /// to restart the side that was running.
-  ChessClock.restore(ClockSnapshot snapshot, {TimeSource? now})
-      : _now = now ?? _stopwatchSource(),
-        increment = snapshot.increment,
-        _remaining = {Side.white: snapshot.white, Side.black: snapshot.black},
-        _pausedSide = snapshot.running;
 
   final Duration increment;
   final TimeSource _now;
@@ -86,14 +78,6 @@ class ChessClock {
     _pausedSide = null;
   }
 
-  /// Exact values to save; restoring gives back the same times.
-  ClockSnapshot snapshot() => ClockSnapshot(
-        white: remaining(Side.white),
-        black: remaining(Side.black),
-        increment: increment,
-        running: _running ?? _pausedSide,
-      );
-
   /// Moves the running side's elapsed time into its committed total.
   void _commit() {
     final side = _running;
@@ -102,44 +86,10 @@ class ChessClock {
     _remaining[side] = left.isNegative ? Duration.zero : left;
     _running = null;
   }
-
-  static TimeSource _stopwatchSource() {
-    final watch = Stopwatch()..start();
-    return () => watch.elapsed;
-  }
 }
 
-/// Saved clock state (for saved games in Phase 5).
-class ClockSnapshot {
-  const ClockSnapshot({
-    required this.white,
-    required this.black,
-    required this.increment,
-    this.running,
-  });
-
-  factory ClockSnapshot.fromJson(Map<String, Object?> json) => ClockSnapshot(
-        white: Duration(milliseconds: json['whiteMs']! as int),
-        black: Duration(milliseconds: json['blackMs']! as int),
-        increment: Duration(milliseconds: json['incrementMs']! as int),
-        running: switch (json['running']) {
-          'w' => Side.white,
-          'b' => Side.black,
-          _ => null,
-        },
-      );
-
-  final Duration white;
-  final Duration black;
-  final Duration increment;
-
-  /// Side whose clock was running (or paused while running).
-  final Side? running;
-
-  Map<String, Object?> toJson() => {
-        'whiteMs': white.inMilliseconds,
-        'blackMs': black.inMilliseconds,
-        'incrementMs': increment.inMilliseconds,
-        'running': running?.code,
-      };
+/// Real monotonic time, measured from the first call.
+TimeSource monotonicTimeSource() {
+  final watch = Stopwatch()..start();
+  return () => watch.elapsed;
 }

@@ -16,12 +16,14 @@ import '../../../shared/widgets/game/promotion_picker.dart';
 import '../../../shared/widgets/game/status_banner.dart';
 import '../../../shared/widgets/pill_button.dart';
 import '../../../shared/widgets/starry_background.dart';
+import '../../result/game_result.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../controller/game_controller.dart';
 import '../controller/game_state.dart';
+import '../widgets/game_menu.dart';
 
 /// Screens 4–8: the game board and its states (selecting, middle game,
-/// check, promotion).
+/// check, promotion), with Draw / Hint / Resign and the game menu.
 ///
 /// All chess logic lives in [GameController]; this widget only draws the
 /// [GameState] and forwards taps and drags.
@@ -32,6 +34,9 @@ class GameScreen extends ConsumerStatefulWidget {
 
   /// Pause after a move before the board turns for the other player.
   static const flipDelay = Duration(milliseconds: 450);
+
+  /// How long the final position stays on screen before the Result screen.
+  static const resultDelay = Duration(milliseconds: 1800);
 
   @override
   ConsumerState<GameScreen> createState() => _GameScreenState();
@@ -46,6 +51,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   /// Pauses clocks and the computer while the app is in the background.
   late final AppLifecycleListener _lifecycle;
+
+  /// Short notice under the board ("White declined the draw."), shown until
+  /// the next move. A snackbar would cover the controls.
+  String? _notice;
 
   @override
   void initState() {
@@ -69,9 +78,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final controller = ref.read(provider.notifier);
     final settings = ref.watch(settingsProvider);
 
-    ref.listen(provider.select((s) => s.turn), (_, turn) => _maybeFlip(turn));
+    ref.listen(provider.select((s) => s.turn), (_, turn) {
+      if (_notice != null) setState(() => _notice = null);
+      _maybeFlip(turn);
+    });
     ref.listen(provider.select((s) => s.outcome), (before, outcome) {
-      if (before == null && outcome != null) _showGameOver(outcome);
+      if (before == null && outcome != null) _showResult(outcome);
     });
 
     final showLegalMoves = settings.showLegalMoves || (config.difficulty?.forcesLegalMoves ?? false);
@@ -81,9 +93,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final promotion = game.promotion;
 
     return PopScope(
-      canPop: promotion == null && (game.history.isEmpty || game.isOver),
+      // Handled in [_onBack]: this may be the only page (after a rematch),
+      // where a plain pop would close the app.
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmLeave();
+        if (!didPop) _onBack();
       },
       child: Scaffold(
         body: StarryBackground(
@@ -110,7 +124,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                   tooltip: 'Game menu',
                                   color: AppColors.textPrimary,
                                   icon: const Icon(Icons.pause_rounded),
-                                  onPressed: null, // Game menu: Phase 4.
+                                  onPressed: game.isOver ? null : _openMenu,
                                 ),
                               ),
                               StatusBanner(text: _statusText(game), kind: _statusKind(game)),
@@ -128,6 +142,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                       lastMoveFrom: lastMove?.move.from,
                                       lastMoveTo: lastMove?.move.to,
                                       check: game.checkSquare,
+                                      hintFrom: game.hint?.move.from,
+                                      hintTo: game.hint?.move.to,
                                       legalTargets:
                                           showLegalMoves && promotion == null ? game.targets : const {},
                                     ),
@@ -146,7 +162,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                 ),
                               ),
                               _playerBar(game, bottomSide),
-                              _MessageLine(game: game),
+                              _MessageLine(game: game, notice: _notice),
                             ],
                           ),
                         ),
@@ -161,7 +177,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                 onSelected: controller.promote,
                                 onCancel: controller.cancelPromotion,
                               )
-                            : const _GameControls(key: ValueKey('controls')),
+                            : _GameControls(
+                                key: const ValueKey('controls'),
+                                game: game,
+                                onDraw: _offerDraw,
+                                onHint: controller.requestHint,
+                                onResign: _resign,
+                              ),
                       ),
                       const SizedBox(height: AppSpacing.md),
                     ],
@@ -201,10 +223,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         GameEndReason.checkmate => 'CHECKMATE!',
         GameEndReason.stalemate => 'STALEMATE',
         GameEndReason.timeout => 'TIME OUT',
+        GameEndReason.resignation => 'RESIGNED',
+        GameEndReason.agreement => 'DRAW AGREED',
         _ => 'DRAW',
       };
     }
     if (game.promotion != null) return 'Pawn promotion';
+    if (game.drawOfferPending) return 'Draw offered…';
     if (game.inCheck && humanToMove(game)) return 'CHECK!';
     if (game.thinking || (config.vsComputer && game.turn != config.humanSide)) {
       return 'Computer is thinking…';
@@ -216,7 +241,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   bool humanToMove(GameState game) => !config.vsComputer || game.turn == config.humanSide;
 
   StatusKind _statusKind(GameState game) {
-    if (game.isOver || game.promotion != null) return StatusKind.info;
+    if (game.isOver || game.promotion != null || game.drawOfferPending) return StatusKind.info;
     if (!humanToMove(game)) return StatusKind.waiting;
     if (game.inCheck) return StatusKind.check;
     return StatusKind.turn;
@@ -232,80 +257,115 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     });
   }
 
-  String _winnerText(GameOutcome outcome) {
-    final winner = outcome.winner;
-    if (winner == null) return 'Draw';
-    if (!config.vsComputer) return '${winner.label} wins';
-    return winner == config.humanSide ? 'You win!' : 'Computer wins';
-  }
-
-  Future<void> _showGameOver(GameOutcome outcome) async {
-    // Let the final move finish sliding first.
-    await Future<void>.delayed(ChessBoard.moveDuration + const Duration(milliseconds: 250));
-    if (!mounted) return;
+  /// Shows the final position for a moment, then the Result screen.
+  Future<void> _showResult(GameOutcome outcome) async {
     final controller = ref.read(gameControllerProvider(config).notifier);
-    await showAppBottomSheet<void>(
-      context,
-      builder: (sheet) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(_winnerText(outcome), textAlign: TextAlign.center, style: AppTextStyles.screenTitle),
-          const SizedBox(height: AppSpacing.xs),
-          Text(outcome.reason.label, textAlign: TextAlign.center, style: AppTextStyles.body),
-          const SizedBox(height: AppSpacing.lg),
-          PillButton(
-            label: 'Play again',
-            tone: ButtonTone.primary,
-            onPressed: () {
-              Navigator.of(sheet).pop();
-              setState(() => _orientation = config.humanSide);
-              controller.restart();
-            },
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          PillButton(
-            label: 'Home',
-            tone: ButtonTone.neutral,
-            onPressed: () {
-              Navigator.of(sheet).pop();
-              context.go(Routes.home);
-            },
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          TextButton(
-            onPressed: () => Navigator.of(sheet).pop(),
-            child: const Text('View board'),
-          ),
-        ],
-      ),
+    final game = ref.read(gameControllerProvider(config));
+    final result = GameResult(
+      config: config,
+      outcome: outcome,
+      moves: game.history,
+      finalBoard: game.board,
+      duration: controller.elapsed,
     );
+    await Future<void>.delayed(GameScreen.resultDelay);
+    if (!mounted) return;
+    // Close a dialog that may still be open (e.g. a draw offer).
+    Navigator.of(context).popUntil((route) => route is! PopupRoute);
+    context.go(Routes.result, extra: result);
   }
 
-  Future<void> _confirmLeave() async {
-    final provider = gameControllerProvider(config);
-    if (ref.read(provider).promotion != null) {
-      ref.read(provider.notifier).cancelPromotion();
+  Future<void> _openMenu() async {
+    final controller = ref.read(gameControllerProvider(config).notifier);
+    controller.pause(PauseReason.menu);
+    final choice = await showGameMenu(context);
+    if (!mounted) return;
+    if (choice == GameMenuChoice.home && await _confirmLeave()) return;
+    controller.resume(PauseReason.menu);
+  }
+
+  void _onBack() {
+    final game = ref.read(gameControllerProvider(config));
+    if (game.promotion != null) {
+      ref.read(gameControllerProvider(config).notifier).cancelPromotion();
+    } else if (game.history.isEmpty || game.isOver) {
+      _leave();
+    } else {
+      _confirmLeave();
+    }
+  }
+
+  /// Asks before abandoning a game in progress. Returns whether it left.
+  Future<bool> _confirmLeave() async {
+    final game = ref.read(gameControllerProvider(config));
+    if (!game.isOver && game.history.isNotEmpty) {
+      final leave = await showConfirmDialog(
+        context,
+        title: 'Leave game?',
+        message: 'This game will be lost.',
+        confirmLabel: 'Leave',
+        destructive: true,
+      );
+      if (!leave || !mounted) return false;
+    }
+    _leave();
+    return true;
+  }
+
+  void _leave() => context.go(Routes.home);
+
+  Future<void> _resign() async {
+    final controller = ref.read(gameControllerProvider(config).notifier);
+    final game = ref.read(gameControllerProvider(config));
+    if (ref.read(settingsProvider).confirmResign) {
+      final side = game.turn;
+      final ok = await showConfirmDialog(
+        context,
+        title: config.vsComputer ? 'Resign?' : '${side.label} resigns?',
+        message: config.vsComputer
+            ? 'The computer will win this game.'
+            : '${side.opposite.label} will win this game.',
+        confirmLabel: 'Resign',
+        destructive: true,
+      );
+      if (!ok || !mounted) return;
+    }
+    controller.resign();
+  }
+
+  Future<void> _offerDraw() async {
+    final controller = ref.read(gameControllerProvider(config).notifier);
+    if (!config.vsComputer) {
+      final side = ref.read(gameControllerProvider(config)).turn;
+      final accepted = await showConfirmDialog(
+        context,
+        title: 'Draw offer',
+        message: '${side.label} offers a draw.\n${side.opposite.label}, do you accept?',
+        confirmLabel: 'Accept',
+        cancelLabel: 'Decline',
+      );
+      if (!mounted) return;
+      if (accepted) {
+        controller.agreeDraw();
+      } else {
+        setState(() => _notice = '${side.opposite.label} declined the draw.');
+      }
       return;
     }
-    final leave = await showConfirmDialog(
-      context,
-      title: 'Leave game?',
-      // Saving and resuming games arrives in Phase 5.
-      message: 'This game will be lost.',
-      confirmLabel: 'Leave',
-      destructive: true,
-    );
-    if (leave && mounted) context.go(Routes.home);
+    final answer = await controller.offerDraw();
+    if (mounted && answer == DrawAnswer.declined) {
+      setState(() => _notice = 'The computer declines the draw. Play on!');
+    }
   }
 }
 
 /// One line under the board: the check warning from the mockup
 /// ("Black king is in check") or how the game ended.
 class _MessageLine extends StatelessWidget {
-  const _MessageLine({required this.game});
+  const _MessageLine({required this.game, this.notice});
 
   final GameState game;
+  final String? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -314,6 +374,9 @@ class _MessageLine extends StatelessWidget {
       GameOutcome(:final winner?, :final reason) => ('${reason.label} · ${winner.label} wins', AppColors.gold),
       GameOutcome(:final reason) => ('${reason.label} · Draw', AppColors.gold),
       null when game.inCheck => ('${game.turn.label} king is in check', AppColors.red),
+      null when notice != null => (notice!, AppColors.textPrimary),
+      null when game.hint != null => ('Hint: ${game.hint!.san}', AppColors.cyan),
+      null when game.hintLoading => ('Looking for a good move…', AppColors.textSecondary),
       null => ('', AppColors.textSecondary),
     };
     return SizedBox(
@@ -329,19 +392,56 @@ class _MessageLine extends StatelessWidget {
   }
 }
 
-/// Undo / Hint / Resign. Their behaviour arrives in Phase 4.
+/// Draw / Hint / Resign under the board. Hint is left out where the level
+/// allows none (Hard, two players) and shows the hints left on Medium.
 class _GameControls extends StatelessWidget {
-  const _GameControls({super.key});
+  const _GameControls({
+    super.key,
+    required this.game,
+    required this.onDraw,
+    required this.onHint,
+    required this.onResign,
+  });
+
+  final GameState game;
+  final VoidCallback onDraw;
+  final VoidCallback onHint;
+  final VoidCallback onResign;
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    final left = game.hintsLeft;
+    final hintLabel = left == null ? 'Hint' : 'Hint ($left)';
+    return Row(
       children: [
-        Expanded(child: PillButton(label: 'Undo', tone: ButtonTone.neutral, compact: true, onPressed: null)),
-        SizedBox(width: AppSpacing.sm),
-        Expanded(child: PillButton(label: 'Hint', tone: ButtonTone.secondary, compact: true, onPressed: null)),
-        SizedBox(width: AppSpacing.sm),
-        Expanded(child: PillButton(label: 'Resign', tone: ButtonTone.destructive, compact: true, onPressed: null)),
+        Expanded(
+          child: PillButton(
+            label: 'Draw',
+            tone: ButtonTone.neutral,
+            compact: true,
+            onPressed: game.canOfferDraw ? onDraw : null,
+          ),
+        ),
+        if (game.hintsAllowed) ...[
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: PillButton(
+              label: hintLabel,
+              tone: ButtonTone.secondary,
+              compact: true,
+              onPressed: game.canRequestHint ? onHint : null,
+            ),
+          ),
+        ],
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: PillButton(
+            label: 'Resign',
+            tone: ButtonTone.destructive,
+            compact: true,
+            onPressed: game.canResign ? onResign : null,
+          ),
+        ),
       ],
     );
   }

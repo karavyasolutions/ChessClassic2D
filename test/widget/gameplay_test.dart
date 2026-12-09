@@ -5,9 +5,13 @@ import 'package:chess_game/core/navigation/app_router.dart';
 import 'package:chess_game/core/navigation/routes.dart';
 import 'package:chess_game/features/game/controller/game_controller.dart';
 import 'package:chess_game/features/game/screens/game_screen.dart';
+import 'package:chess_game/features/result/screens/result_screen.dart';
 import 'package:chess_game/features/home/screens/home_screen.dart';
+import 'package:chess_game/features/settings/providers/settings_providers.dart';
+import 'package:chess_game/shared/widgets/pill_button.dart';
 import 'package:chess_game/shared/widgets/board/chess_board.dart';
 import 'package:chess_game/shared/widgets/game/promotion_picker.dart';
+import 'package:material_ui/material_ui.dart' show AlertDialog;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,23 +109,18 @@ void main() {
     expect(board(tester).highlights.selected, isNull);
   });
 
-  testWidgets("checkmate ends the game and offers Play again / Home", (tester) async {
+  testWidgets('checkmate shows the final position, then the Result screen', (tester) async {
     await openGame(tester, twoPlayers());
     await tapMove(tester, 'f2', 'f3');
     await tapMove(tester, 'e7', 'e5');
     await tapMove(tester, 'g2', 'g4');
     await tapMove(tester, 'd8', 'h4');
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
 
     expect(find.text('CHECKMATE!'), findsOneWidget);
-    expect(find.text('Black wins'), findsOneWidget);
-    expect(find.text('PLAY AGAIN'), findsOneWidget);
-
-    await tester.tap(find.text('PLAY AGAIN'));
+    expect(find.text('Checkmate · Black wins'), findsOneWidget);
+    await tester.pump(GameScreen.resultDelay);
     await tester.pumpAndSettle();
-    expect(find.text('White to move'), findsOneWidget);
-    expect(pieceOn(tester, 'd8')?.kind, PieceKind.queen);
+    expect(find.byType(ResultScreen), findsOneWidget);
   });
 
   testWidgets('promotion: picker with four pieces, board updates after the choice', (tester) async {
@@ -228,11 +227,13 @@ void main() {
     await openGame(tester, twoPlayers().copyWithTime(TimeControl.blitz5));
     testTime.now += const Duration(minutes: 5, seconds: 1);
     await tester.pump(const Duration(minutes: 5, seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('TIME OUT'), findsOneWidget);
-    expect(find.text('Black wins'), findsOneWidget);
+    expect(find.text('Time out · Black wins'), findsOneWidget);
     expect(find.text('0:00.0'), findsOneWidget);
+    await tester.pump(GameScreen.resultDelay);
+    await tester.pumpAndSettle();
+    expect(find.text('White ran out of time.'), findsOneWidget);
   });
 
   testWidgets('clocks pause while the app is in the background', (tester) async {
@@ -288,6 +289,260 @@ void main() {
     await tester.tap(find.text('Leave'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  group('Phase 4', () {
+    GameConfig vs(Difficulty d, {Side side = Side.white, TimeControl time = TimeControl.rapid10}) =>
+        GameConfig(mode: GameMode.computer, difficulty: d, timeControl: time, humanSide: side);
+
+    const startPlacement = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+    Finder inDialog(String text) => find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
+
+    Future<void> finishWithFoolsMate(WidgetTester tester) async {
+      await tapMove(tester, 'f2', 'f3');
+      await tapMove(tester, 'e7', 'e5');
+      await tapMove(tester, 'g2', 'g4');
+      await tapMove(tester, 'd8', 'h4');
+      await tester.pump(GameScreen.resultDelay);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('controls are Draw, Hint, Resign; there is no Undo', (tester) async {
+      await openGame(tester, vs(Difficulty.beginner));
+      expect(find.text('Undo'), findsNothing);
+      for (final label in ['Draw', 'Hint', 'Resign']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+    });
+
+    testWidgets('Medium shows the hints left; Hard has no Hint button', (tester) async {
+      await openGame(tester, vs(Difficulty.medium));
+      expect(find.text('Hint (3)'), findsOneWidget);
+
+      await openGame(tester, vs(Difficulty.hard));
+      expect(find.textContaining('Hint'), findsNothing);
+      expect(find.text('Draw'), findsOneWidget);
+      expect(find.text('Resign'), findsOneWidget);
+    });
+
+    testWidgets('two players have no hints', (tester) async {
+      await openGame(tester, twoPlayers());
+      expect(find.textContaining('Hint'), findsNothing);
+    });
+
+    testWidgets('Hint highlights a move and names it; moving clears it', (tester) async {
+      final engine = FakeEngine()..script[startPlacement] = 'g1f3';
+      await openGame(tester, vs(Difficulty.medium), engine: engine);
+      await tester.tap(find.text('Hint (3)'));
+      await tester.pumpAndSettle();
+
+      expect(board(tester).highlights.hintFrom, Square.parse('g1'));
+      expect(board(tester).highlights.hintTo, Square.parse('f3'));
+      expect(find.text('Hint: Nf3'), findsOneWidget);
+      expect(find.text('Hint (2)'), findsOneWidget);
+
+      await tapMove(tester, 'g1', 'f3');
+      expect(board(tester).highlights.hintFrom, isNull);
+      expect(find.text('Hint: Nf3'), findsNothing);
+    });
+
+    testWidgets('Resign asks first, then the Result screen shows the loss', (tester) async {
+      await openGame(tester, vs(Difficulty.easy));
+      await tester.tap(find.text('Resign'));
+      await tester.pumpAndSettle();
+      expect(find.text('Resign?'), findsOneWidget);
+
+      await tester.tap(inDialog('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your move'), findsOneWidget, reason: 'cancel keeps playing');
+
+      await tester.tap(find.text('Resign'));
+      await tester.pumpAndSettle();
+      await tester.tap(inDialog('Resign'));
+      await tester.pump();
+      expect(find.text('RESIGNED'), findsOneWidget);
+
+      await tester.pump(GameScreen.resultDelay);
+      await tester.pumpAndSettle();
+      expect(find.byType(ResultScreen), findsOneWidget);
+      expect(find.text('You lost'), findsOneWidget);
+      expect(find.text('You resigned.'), findsOneWidget);
+    });
+
+    testWidgets('with "Confirm resign" off, Resign ends the game at once', (tester) async {
+      final container = await pumpChessApp(tester, prefs: {'app.seenTutorial': true, 'settings.confirmResign': false});
+      container.read(routerProvider).push(Routes.game, extra: twoPlayers());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Resign'));
+      await tester.pump();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Resignation · Black wins'), findsOneWidget);
+      await tester.pump(GameScreen.resultDelay);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('two players: a draw offer can be declined or accepted', (tester) async {
+      await openGame(tester, twoPlayers());
+      await tapMove(tester, 'e2', 'e4');
+
+      await tester.tap(find.text('Draw'));
+      await tester.pumpAndSettle();
+      expect(find.text('Black offers a draw.\nWhite, do you accept?'), findsOneWidget);
+      await tester.tap(inDialog('Decline'));
+      await tester.pumpAndSettle();
+      expect(find.text('White declined the draw.'), findsOneWidget);
+      expect(find.text('Black to move'), findsOneWidget);
+
+      await tester.tap(find.text('Draw'));
+      await tester.pumpAndSettle();
+      await tester.tap(inDialog('Accept'));
+      await tester.pump();
+      expect(find.text('DRAW AGREED'), findsWidgets);
+      await tester.pump(GameScreen.resultDelay);
+      await tester.pumpAndSettle();
+      expect(find.text('Both players agreed to a draw.'), findsOneWidget);
+    });
+
+    testWidgets('the computer declines a draw in a level position', (tester) async {
+      await openGame(tester, vs(Difficulty.medium));
+      await tester.tap(find.text('Draw'));
+      await tester.pumpAndSettle();
+      expect(find.text('The computer declines the draw. Play on!'), findsOneWidget);
+      final draw = tester.widget<PillButton>(find.widgetWithText(PillButton, 'Draw'));
+      expect(draw.onPressed, isNull, reason: 'no new offer straight away');
+    });
+
+    testWidgets('the computer accepts a draw when it is losing', (tester) async {
+      final engine = FakeEngine()..scoreCp = 400;
+      await openGame(tester, vs(Difficulty.medium), engine: engine);
+      await tester.tap(find.text('Draw'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('DRAW AGREED'), findsOneWidget);
+      await tester.pump(GameScreen.resultDelay);
+      await tester.pumpAndSettle();
+      expect(find.text('The computer accepted your draw offer.'), findsOneWidget);
+    });
+
+    testWidgets('game menu pauses the clock; Sound toggles; Resume continues', (tester) async {
+      final config = twoPlayers().copyWithTime(TimeControl.blitz5);
+      final container = await openGame(tester, config);
+      final clock = container.read(gameControllerProvider(config).notifier).clock!;
+
+      await tester.tap(find.byTooltip('Game menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('MENU'), findsOneWidget);
+      expect(find.text('SAVE GAME'), findsNothing);
+      expect(clock.isPaused, isTrue);
+
+      testTime.now += const Duration(minutes: 2);
+      await tester.tap(find.text('SOUND: ON'));
+      await tester.pumpAndSettle();
+      expect(find.text('SOUND: OFF'), findsOneWidget);
+      expect(container.read(settingsProvider).soundOn, isFalse);
+
+      await tester.tap(find.text('RESUME'));
+      await tester.pumpAndSettle();
+      expect(find.text('MENU'), findsNothing);
+      expect(clock.isPaused, isFalse);
+      expect(clock.remaining(Side.white), const Duration(minutes: 5), reason: 'menu time not counted');
+    });
+
+    testWidgets('Back closes the menu and resumes', (tester) async {
+      final config = twoPlayers().copyWithTime(TimeControl.blitz5);
+      final container = await openGame(tester, config);
+      await tester.tap(find.byTooltip('Game menu'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('MENU'), findsNothing);
+      expect(container.read(gameControllerProvider(config)).paused, isFalse);
+    });
+
+    testWidgets('menu Home asks before abandoning a game in progress', (tester) async {
+      await openGame(tester, twoPlayers());
+      await tapMove(tester, 'e2', 'e4');
+      await tester.tap(find.byTooltip('Game menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('HOME'));
+      await tester.pumpAndSettle();
+      expect(find.text('Leave game?'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GameScreen), findsOneWidget);
+      expect(find.text('MENU'), findsNothing, reason: 'back in the game');
+
+      await tester.tap(find.byTooltip('Game menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('HOME'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('Result screen: summary, mini board, Review, Rematch and Home', (tester) async {
+      await openGame(tester, twoPlayers());
+      await finishWithFoolsMate(tester);
+
+      expect(find.text('CHECKMATE'), findsOneWidget);
+      expect(find.text('Black wins!'), findsOneWidget);
+      expect(find.text('2 moves  |  0:00'), findsOneWidget);
+      final mini = tester.widget<ChessBoard>(find.byKey(const ValueKey('result-board')));
+      expect(mini.position[Square.parse('h4')]?.kind, PieceKind.queen);
+
+      await tester.tap(find.text('REVIEW GAME'));
+      await tester.pumpAndSettle();
+      expect(find.text('REVIEW'), findsOneWidget);
+      await tester.tap(find.text('BACK'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ResultScreen), findsOneWidget);
+
+      await tester.tap(find.text('REMATCH'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GameScreen), findsOneWidget);
+      expect(find.text('White to move'), findsOneWidget);
+      expect(pieceOn(tester, 'd8')?.kind, PieceKind.queen, reason: 'fresh board');
+
+      // The rematch is the only page: Back must go Home, not close the app.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('Result Home button and Android Back both go Home', (tester) async {
+      await openGame(tester, twoPlayers());
+      await finishWithFoolsMate(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+
+      await openGame(tester, twoPlayers());
+      await finishWithFoolsMate(tester);
+      await tester.tap(find.text('HOME'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    for (final MapEntry(key: name, value: size) in TestScreens.all.entries) {
+      testWidgets('Result screen and menu fit on $name', (tester) async {
+        final container = await pumpChessApp(tester, size: size);
+        container.read(routerProvider).push(Routes.game, extra: twoPlayers());
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Game menu'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('RESUME'));
+        await tester.pumpAndSettle();
+
+        await finishWithFoolsMate(tester);
+        expect(find.byType(ResultScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(find.text('HOME'));
+        expect(tester.getRect(find.text('HOME')).bottom, lessThanOrEqualTo(size.height));
+      });
+    }
   });
 
   for (final MapEntry(key: name, value: size) in TestScreens.all.entries) {

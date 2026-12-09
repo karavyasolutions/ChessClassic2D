@@ -10,25 +10,19 @@ enum ButtonTone {
   /// Green — main positive action (Play Computer, Start, Resume).
   primary(AppColors.green),
 
-  /// Blue — secondary action (Two Players, Hint, Save Game).
+  /// Blue — secondary action (Two Players, Hint, Review Game).
   secondary(AppColors.blue),
 
   /// Red — destructive action (Resign, Delete, Home from a game).
   destructive(AppColors.red),
 
-  /// Red, non-destructive emphasis (Puzzles on Home).
-  accent(AppColors.red),
-
-  /// Purple — neutral navigation (Saved Games, Settings, Back, Undo).
-  neutral(AppColors.deepPurple),
-
-  /// Gold — Continue an unfinished game.
-  highlight(AppColors.gold);
+  /// Purple — neutral navigation (Settings, Back, Draw).
+  neutral(AppColors.deepPurple);
 
   const ButtonTone(this.color);
   final Color color;
 
-  Color get foreground => this == highlight ? AppColors.navy : AppColors.textPrimary;
+  Color get foreground => AppColors.textPrimary;
 }
 
 /// Rounded pill button with press-scale feedback and haptics.

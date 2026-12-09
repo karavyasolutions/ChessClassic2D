@@ -310,6 +310,244 @@ void main() {
       expect(c.clock, isNull);
     });
   });
+
+  group('Phase 4', () {
+    GameConfig vs(Difficulty d, {TimeControl time = TimeControl.none}) =>
+        GameConfig(mode: GameMode.computer, difficulty: d, timeControl: time);
+
+    /// Plays [from]-[to] for the human and the engine's reply [answer].
+    Future<void> exchange(GameController c, String from, String to, String answer) async {
+      c.tapSquare(sq(from));
+      c.tapSquare(sq(to));
+      await pumpEventQueue();
+      engine.reply(answer);
+      await pumpEventQueue();
+    }
+
+    group('hints', () {
+      test('shows the engine move with its SAN and counts it', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        expect(sub.read().hintsLeft, 3);
+        final hint = c.requestHint();
+        expect(sub.read().hintLoading, isTrue);
+        expect(engine.pending.single.request.strength.randomMarginCp, 0, reason: 'hints play their best');
+        engine.reply('g1f3');
+        await hint;
+        final s = sub.read();
+        expect(s.hint?.move.uci, 'g1f3');
+        expect(s.hint?.san, 'Nf3');
+        expect(s.hintsUsed, 1);
+        expect(s.hintsLeft, 2);
+        expect(s.canRequestHint, isFalse, reason: 'one hint at a time');
+      });
+
+      test('moving clears the hint', () async {
+        final (c, sub) = open(vs(Difficulty.easy));
+        final hint = c.requestHint();
+        engine.reply('e2e4');
+        await hint;
+        await exchange(c, 'd2', 'd4', 'd7d5');
+        expect(sub.read().hint, isNull);
+        expect(sub.read().canRequestHint, isTrue);
+      });
+
+      test('Medium allows three hints per game', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        for (final (from, to, reply) in [('e2', 'e4', 'e7e5'), ('g1', 'f3', 'b8c6'), ('f1', 'c4', 'g8f6')]) {
+          final hint = c.requestHint();
+          engine.reply('a2a3');
+          await hint;
+          await exchange(c, from, to, reply);
+        }
+        expect(sub.read().hintsLeft, 0);
+        expect(sub.read().canRequestHint, isFalse);
+        final before = engine.requests;
+        await c.requestHint();
+        expect(engine.requests, before, reason: 'no fourth hint');
+      });
+
+      test('Beginner and Easy are unlimited; Hard and two players have none', () {
+        expect(open(vs(Difficulty.beginner)).$2.read().hintsLeft, isNull);
+        expect(open(vs(Difficulty.easy)).$2.read().hintsLeft, isNull);
+        expect(open(vs(Difficulty.hard)).$2.read().hintsAllowed, isFalse);
+        expect(open(config()).$2.read().hintsAllowed, isFalse);
+      });
+
+      test('no hint while the computer is to move', () async {
+        final (c, sub) = open(vs(Difficulty.beginner));
+        c.tapSquare(sq('e2'));
+        c.tapSquare(sq('e4'));
+        await pumpEventQueue();
+        expect(sub.read().canRequestHint, isFalse);
+      });
+
+      test('a move made while the hint is loading cancels it without using it up', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        final hint = c.requestHint();
+        c.tapSquare(sq('e2'));
+        c.tapSquare(sq('e4'));
+        await hint;
+        expect(engine.cancels, greaterThan(0));
+        expect(sub.read().hint, isNull);
+        expect(sub.read().hintsUsed, 0);
+        expect(sub.read().hintLoading, isFalse);
+      });
+
+      test('an invalid engine hint is ignored and not counted', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        final hint = c.requestHint();
+        engine.reply('e2e5');
+        await hint;
+        expect(sub.read().hint, isNull);
+        expect(sub.read().hintsUsed, 0);
+        expect(sub.read().canRequestHint, isTrue);
+      });
+    });
+
+    group('resign', () {
+      test('against the computer the human loses, even on the computer\'s turn', () async {
+        final (c, sub) = open(vs(Difficulty.easy, time: TimeControl.blitz5).withSide(Side.black));
+        await pumpEventQueue();
+        expect(sub.read().thinking, isTrue);
+        c.resign();
+        expect(sub.read().outcome, const GameOutcome.win(Side.white, GameEndReason.resignation));
+        expect(c.clock!.isRunning, isFalse);
+        expect(engine.cancels, greaterThan(0), reason: 'search stopped');
+      });
+
+      test('in a two-player game the side to move resigns', () {
+        final (c, sub) = open(config());
+        c.tapSquare(sq('e2'));
+        c.tapSquare(sq('e4'));
+        c.resign();
+        expect(sub.read().outcome, const GameOutcome.win(Side.white, GameEndReason.resignation));
+      });
+
+      test('no moves are accepted afterwards', () {
+        final (c, sub) = open(config());
+        c.resign();
+        c.tapSquare(sq('e2'));
+        expect(sub.read().selected, isNull);
+        expect(sub.read().canResign, isFalse);
+      });
+    });
+
+    group('draw offers', () {
+      test('two players can agree a draw', () {
+        final (c, sub) = open(config());
+        c.agreeDraw();
+        expect(sub.read().outcome, const GameOutcome.draw(GameEndReason.agreement));
+      });
+
+      test('acceptance rule: clearly worse, or level after 20 moves', () {
+        expect(GameController.acceptsDraw(computerScoreCp: -200, plies: 2), isTrue);
+        expect(GameController.acceptsDraw(computerScoreCp: 0, plies: 10), isFalse);
+        expect(GameController.acceptsDraw(computerScoreCp: 0, plies: 40), isTrue);
+        expect(GameController.acceptsDraw(computerScoreCp: 120, plies: 80), isFalse);
+      });
+
+      test('the computer accepts when it is losing', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        final answer = c.offerDraw();
+        expect(sub.read().drawOfferPending, isTrue);
+        // +300 for the player (side to move) = -300 for the computer.
+        engine.reply('e2e4', scoreCp: 300);
+        expect(await answer, DrawAnswer.accepted);
+        expect(sub.read().outcome, const GameOutcome.draw(GameEndReason.agreement));
+      });
+
+      test('a refusal blocks new offers for three moves each', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        var answer = c.offerDraw();
+        engine.reply('e2e4', scoreCp: 0);
+        expect(await answer, DrawAnswer.declined);
+        expect(sub.read().outcome, isNull);
+        expect(sub.read().drawOfferPending, isFalse);
+        expect(sub.read().canOfferDraw, isFalse);
+
+        await exchange(c, 'e2', 'e4', 'e7e5');
+        await exchange(c, 'g1', 'f3', 'b8c6');
+        expect(sub.read().canOfferDraw, isFalse);
+        await exchange(c, 'f1', 'c4', 'g8f6');
+        expect(sub.read().canOfferDraw, isTrue);
+        answer = c.offerDraw();
+        engine.reply('a2a3', scoreCp: 500);
+        expect(await answer, DrawAnswer.accepted);
+      });
+
+      test('board input is locked while the computer considers', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        final answer = c.offerDraw();
+        c.tapSquare(sq('e2'));
+        expect(sub.read().selected, isNull);
+        engine.reply('e2e4');
+        await answer;
+        c.tapSquare(sq('e2'));
+        expect(sub.read().selected, sq('e2'));
+      });
+
+      test('pausing drops a pending offer', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        final answer = c.offerDraw();
+        c.pause(PauseReason.menu);
+        expect(await answer, DrawAnswer.cancelled);
+        expect(sub.read().drawOfferPending, isFalse);
+        expect(sub.read().outcome, isNull);
+      });
+    });
+
+    group('game menu pause', () {
+      test('menu and background pauses are lifted separately', () {
+        final (c, sub) = open(GameConfig(mode: GameMode.twoPlayers, timeControl: TimeControl.blitz5));
+        c.pause(PauseReason.menu);
+        c.pause(PauseReason.background);
+        c.resume(PauseReason.background);
+        expect(sub.read().paused, isTrue, reason: 'menu still open');
+        expect(c.clock!.isPaused, isTrue);
+        now += const Duration(minutes: 1);
+        c.resume(PauseReason.menu);
+        expect(sub.read().paused, isFalse);
+        expect(c.clock!.remaining(Side.white), const Duration(minutes: 5));
+      });
+
+      test('no moves while paused', () {
+        final (c, sub) = open(config());
+        c.pause(PauseReason.menu);
+        c.tapSquare(sq('e2'));
+        expect(sub.read().selected, isNull);
+        expect(sub.read().canResign, isFalse);
+      });
+    });
+
+    test('game duration leaves out pauses and stops at the end', () {
+      final (c, _) = open(config());
+      now += const Duration(seconds: 30);
+      c.pause(PauseReason.menu);
+      now += const Duration(minutes: 10);
+      c.resume(PauseReason.menu);
+      now += const Duration(seconds: 15);
+      c.resign();
+      now += const Duration(minutes: 1);
+      expect(c.elapsed, const Duration(seconds: 45));
+    });
+
+    test('restart clears hints, offers and the timer', () async {
+      final (c, sub) = open(vs(Difficulty.medium));
+      final hint = c.requestHint();
+      engine.reply('e2e4');
+      await hint;
+      now += const Duration(seconds: 20);
+      c.restart();
+      expect(sub.read().hint, isNull);
+      expect(sub.read().hintsLeft, 3);
+      expect(c.elapsed, Duration.zero);
+    });
+  });
+}
+
+extension on GameConfig {
+  GameConfig withSide(Side side) =>
+      GameConfig(mode: mode, timeControl: timeControl, difficulty: difficulty, humanSide: side);
 }
 
 /// Engine whose replies the test releases by hand.
@@ -326,7 +564,8 @@ class _ControlledEngine implements ChessEngine {
     return p.completer.future;
   }
 
-  void reply(String uci) => pending.removeLast().complete(uci);
+  /// Answers the newest request; [scoreCp] is for the side to move.
+  void reply(String uci, {int scoreCp = 0}) => pending.removeLast().complete(uci, scoreCp: scoreCp);
 
   @override
   void cancel() {
@@ -347,9 +586,9 @@ class _Pending {
   final EngineRequest request;
   final Completer<EngineMove?> completer = Completer();
 
-  void complete(String uci) {
+  void complete(String uci, {int scoreCp = 0}) {
     if (!completer.isCompleted) {
-      completer.complete(EngineMove(uci: uci, scoreCp: 0, depth: 1, nodes: 1));
+      completer.complete(EngineMove(uci: uci, scoreCp: scoreCp, depth: 1, nodes: 1));
     }
   }
 

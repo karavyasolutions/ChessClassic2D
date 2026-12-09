@@ -1,5 +1,5 @@
 name: chess_game
-description: "Chess: play the computer or a friend, solve puzzles, review games. Offline."
+description: "Chess: play the computer or a friend on the same phone. Offline."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

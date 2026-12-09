@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../chess/models/piece.dart';
 import '../../../core/navigation/routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_screen.dart';
@@ -15,7 +14,7 @@ import '../../settings/providers/settings_providers.dart';
 /// Screen 14: how each piece moves.
 ///
 /// Shown automatically on first launch ([firstLaunch]); "Got it" then marks
-/// the tutorial as seen and opens Home. Phase 6 adds animated move demos.
+/// the tutorial as seen and opens Home. Phase 5 adds animated move demos.
 class HowToPlayScreen extends ConsumerWidget {
   const HowToPlayScreen({super.key, this.firstLaunch = false});
 
@@ -90,14 +89,6 @@ class HowToPlayScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
             PillButton(label: 'Got it', tone: ButtonTone.primary, onPressed: () => _done(context, ref)),
-            const SizedBox(height: AppSpacing.sm),
-            TextButton(
-              onPressed: () => context.push(Routes.puzzles),
-              child: const Text(
-                'Practise with puzzles',
-                style: TextStyle(color: AppColors.cyan, fontWeight: FontWeight.w700),
-              ),
-            ),
             const SizedBox(height: AppSpacing.md),
           ],
         ),
