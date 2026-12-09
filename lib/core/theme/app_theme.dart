@@ -11,7 +11,10 @@ abstract final class AppSpacing {
   static const xl = 32.0;
 
   static const pillRadius = 999.0;
-  static const cardRadius = 16.0;
+  static const cardRadius = 22.0;
+
+  /// Buttons are rounded rectangles rather than full pills.
+  static const buttonRadius = 18.0;
 
   /// Content never grows wider than this (keeps tablets looking like the
   /// phone mockups instead of stretching buttons edge to edge).
@@ -21,49 +24,68 @@ abstract final class AppSpacing {
   static const minTouchTarget = 48.0;
 }
 
-/// Text styles used by the app. Kept small on purpose.
+/// Text styles used by the app. Poppins (bundled, SIL Open Font Licence).
 abstract final class AppTextStyles {
+  static const fontFamily = 'Poppins';
+
+  /// Large screen titles; [GradientText] paints them in [AppGradients.title].
   static const screenTitle = TextStyle(
-    fontSize: 28,
+    fontFamily: fontFamily,
+    fontSize: 30,
     fontWeight: FontWeight.w800,
-    color: AppColors.gold,
-    letterSpacing: 0.5,
+    color: AppColors.textPrimary,
+    letterSpacing: -0.6,
+    height: 1.15,
   );
 
   static const wordmark = TextStyle(
+    fontFamily: fontFamily,
     fontSize: 64,
     fontWeight: FontWeight.w800,
-    color: AppColors.cyan,
-    letterSpacing: 1.5,
+    color: AppColors.textPrimary,
+    letterSpacing: -1.5,
     height: 1,
   );
 
   static const sectionLabel = TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w700,
+    fontFamily: fontFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
     color: AppColors.textPrimary,
   );
 
   static const button = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w800,
-    letterSpacing: 0.8,
+    fontFamily: fontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.1,
     color: AppColors.textPrimary,
   );
 
-  static const body = TextStyle(fontSize: 15, color: AppColors.textPrimary, height: 1.35);
+  static const body = TextStyle(fontFamily: fontFamily, fontSize: 14.5, color: AppColors.textPrimary, height: 1.45);
 
-  static const caption = TextStyle(fontSize: 13, color: AppColors.textSecondary);
+  static const caption = TextStyle(fontFamily: fontFamily, fontSize: 12.5, color: AppColors.textSecondary, height: 1.4);
+
+  /// Small uppercase label above groups ("SPECIAL RULES").
+  static const overline = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 11.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.6,
+    color: AppColors.textSecondary,
+  );
 
   static const status = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w800,
-    color: AppColors.gold,
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
   );
 
   static const clock = TextStyle(
-    fontSize: 20,
-    fontWeight: FontWeight.w800,
+    fontFamily: fontFamily,
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
     fontFeatures: [FontFeature.tabularFigures()],
     color: AppColors.textPrimary,
   );
@@ -72,14 +94,14 @@ abstract final class AppTextStyles {
 abstract final class AppTheme {
   static ThemeData get dark {
     const scheme = ColorScheme.dark(
-      primary: AppColors.green,
+      primary: AppColors.pink,
       onPrimary: AppColors.textPrimary,
-      secondary: AppColors.blue,
-      onSecondary: AppColors.textPrimary,
-      tertiary: AppColors.gold,
+      secondary: AppColors.cyan,
+      onSecondary: AppColors.onBright,
+      tertiary: AppColors.lime,
       error: AppColors.red,
       onError: AppColors.textPrimary,
-      surface: AppColors.surface,
+      surface: AppColors.surfaceSolid,
       onSurface: AppColors.textPrimary,
       outline: AppColors.outline,
     );
@@ -87,6 +109,7 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamily: AppTextStyles.fontFamily,
       scaffoldBackgroundColor: AppColors.background,
       textTheme: const TextTheme(
         headlineMedium: AppTextStyles.screenTitle,
@@ -96,33 +119,42 @@ abstract final class AppTheme {
         labelLarge: AppTextStyles.button,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.navy,
+        backgroundColor: AppColors.surfaceSolid,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-          side: const BorderSide(color: AppColors.outline, width: 2),
+          borderRadius: BorderRadius.circular(28),
+          side: const BorderSide(color: AppColors.outline),
         ),
-        titleTextStyle: AppTextStyles.screenTitle.copyWith(fontSize: 22),
-        contentTextStyle: AppTextStyles.body,
+        titleTextStyle: AppTextStyles.screenTitle.copyWith(fontSize: 21),
+        contentTextStyle: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.navy,
-        modalBackgroundColor: AppColors.navy,
+        backgroundColor: AppColors.surfaceSolid,
+        modalBackgroundColor: AppColors.surfaceSolid,
         showDragHandle: true,
         dragHandleColor: AppColors.outline,
       ),
-      snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.surface,
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.surfaceSolid,
         contentTextStyle: AppTextStyles.body,
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: const WidgetStatePropertyAll(AppColors.textPrimary),
-        trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.green : AppColors.surface,
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.onBright : AppColors.textSecondary,
         ),
-        trackOutlineColor: const WidgetStatePropertyAll(AppColors.outline),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.lime : AppColors.surface,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.lime : AppColors.outline,
+        ),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.gold),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(color: AppColors.surfaceSolid, borderRadius: BorderRadius.circular(10)),
+        textStyle: AppTextStyles.caption.copyWith(color: AppColors.textPrimary),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.pink),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
       ),

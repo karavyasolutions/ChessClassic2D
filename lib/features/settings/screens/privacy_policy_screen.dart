@@ -27,7 +27,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppScreen(
-      title: 'PRIVACY POLICY',
+      title: 'Privacy Policy',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

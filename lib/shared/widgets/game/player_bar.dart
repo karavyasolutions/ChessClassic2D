@@ -45,57 +45,70 @@ class PlayerBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final avatarGradient = isComputer
+        ? AppGradients.secondary
+        : side == Side.white
+            ? AppGradients.sunset
+            : AppGradients.primary;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: side == Side.white ? AppColors.cream : AppColors.deepPurple,
-              shape: BoxShape.circle,
-              border: Border.all(color: active ? AppColors.gold : AppColors.outline, width: 2),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: active ? AppColors.surfaceStrong : AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: active ? AppColors.lime.withValues(alpha: 0.7) : AppColors.outline),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(gradient: avatarGradient, shape: BoxShape.circle),
+              child: Icon(
+                isComputer ? Icons.smart_toy_rounded : Icons.person_rounded,
+                size: 20,
+                color: AppColors.textPrimary,
+              ),
             ),
-            child: Icon(
-              isComputer ? Icons.memory_rounded : Icons.person_rounded,
-              size: 18,
-              color: side == Side.white ? AppColors.navy : AppColors.textPrimary,
+            const SizedBox(width: AppSpacing.sm + 2),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(name, style: AppTextStyles.sectionLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  SizedBox(
+                    height: 18,
+                    child: captured.isEmpty && materialLead == 0
+                        ? null
+                        : ListView(
+                            key: const ValueKey('captured'),
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              for (final p in captured) PieceView(piece: p, size: 18),
+                              if (materialLead > 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: AppSpacing.xs),
+                                  child: Text(
+                                    '+$materialLead',
+                                    style: AppTextStyles.caption.copyWith(color: AppColors.lime, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(name, style: AppTextStyles.sectionLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
-                SizedBox(
-                  height: 18,
-                  child: captured.isEmpty && materialLead == 0
-                      ? null
-                      : ListView(
-                          key: const ValueKey('captured'),
-                          scrollDirection: Axis.horizontal,
-                          children: [
-                            for (final p in captured) PieceView(piece: p, size: 18),
-                            if (materialLead > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(left: AppSpacing.xs),
-                                child: Text('+$materialLead', style: AppTextStyles.caption),
-                              ),
-                          ],
-                        ),
-                ),
-              ],
-            ),
-          ),
-          if (clockView != null)
-            clockView!
-          else if (clock != null)
-            ClockDisplay(remaining: clock!, active: active),
-          ?trailing,
-        ],
+            if (clockView != null)
+              clockView!
+            else if (clock != null)
+              ClockDisplay(remaining: clock!, active: active),
+            ?trailing,
+          ],
+        ),
       ),
     );
   }

@@ -62,7 +62,7 @@ class _HowToPlayScreenState extends ConsumerState<HowToPlayScreen> {
         if (!didPop) _done();
       },
       child: AppScreen(
-        title: 'HOW TO PLAY',
+        title: 'How to Play',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -114,7 +114,7 @@ class _HowToPlayScreenState extends ConsumerState<HowToPlayScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            const Text('SPECIAL RULES', style: AppTextStyles.sectionLabel),
+            const Text('SPECIAL RULES', style: AppTextStyles.overline),
             const SizedBox(height: AppSpacing.sm),
             for (final (title, text) in HowToPlayScreen.specialRules)
               Padding(
@@ -140,7 +140,7 @@ class _HowToPlayScreenState extends ConsumerState<HowToPlayScreen> {
   }
 }
 
-/// One piece in the selector row; the chosen one is outlined in gold.
+/// One piece in the selector row; the chosen one is outlined in lime.
 class _PieceTab extends StatelessWidget {
   const _PieceTab({super.key, required this.demo, required this.selected, required this.onTap});
 
@@ -156,10 +156,10 @@ class _PieceTab extends StatelessWidget {
       label: demo.name,
       excludeSemantics: true,
       child: Material(
-        color: selected ? AppColors.deepPurple : AppColors.surface,
+        color: selected ? AppColors.surfaceStrong : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: selected ? AppColors.gold : Colors.transparent, width: 2),
+          side: BorderSide(color: selected ? AppColors.lime : AppColors.outline, width: selected ? 2 : 1),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),

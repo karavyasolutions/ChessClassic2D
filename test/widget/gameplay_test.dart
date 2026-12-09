@@ -383,19 +383,19 @@ void main() {
 
       await tester.tap(find.byTooltip('Game menu'));
       await tester.pumpAndSettle();
-      expect(find.text('MENU'), findsOneWidget);
-      expect(find.text('SAVE GAME'), findsNothing);
+      expect(find.text('Menu'), findsOneWidget);
+      expect(find.text('Save Game'), findsNothing);
       expect(clock.isPaused, isTrue);
 
       testTime.now += const Duration(minutes: 2);
-      await tester.tap(find.text('SOUND: ON'));
+      await tester.tap(find.text('Sound: On'));
       await tester.pumpAndSettle();
-      expect(find.text('SOUND: OFF'), findsOneWidget);
+      expect(find.text('Sound: Off'), findsOneWidget);
       expect(container.read(settingsProvider).soundOn, isFalse);
 
-      await tester.tap(find.text('RESUME'));
+      await tester.tap(find.text('Resume'));
       await tester.pumpAndSettle();
-      expect(find.text('MENU'), findsNothing);
+      expect(find.text('Menu'), findsNothing);
       expect(clock.isPaused, isFalse);
       expect(clock.remaining(Side.white), const Duration(minutes: 5), reason: 'menu time not counted');
     });
@@ -407,7 +407,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('MENU'), findsNothing);
+      expect(find.text('Menu'), findsNothing);
       expect(container.read(gameControllerProvider(config)).paused, isFalse);
     });
 
@@ -416,18 +416,18 @@ void main() {
       await tapMove(tester, 'e2', 'e4');
       await tester.tap(find.byTooltip('Game menu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('HOME'));
+      await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(find.text('Leave game?'), findsOneWidget);
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.byType(GameScreen), findsOneWidget);
-      expect(find.text('MENU'), findsNothing, reason: 'back in the game');
+      expect(find.text('Menu'), findsNothing, reason: 'back in the game');
 
       await tester.tap(find.byTooltip('Game menu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('HOME'));
+      await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Leave'));
       await tester.pumpAndSettle();
@@ -444,14 +444,14 @@ void main() {
       final mini = tester.widget<ChessBoard>(find.byKey(const ValueKey('result-board')));
       expect(mini.position[Square.parse('h4')]?.kind, PieceKind.queen);
 
-      await tester.tap(find.text('REVIEW GAME'));
+      await tester.tap(find.text('Review Game'));
       await tester.pumpAndSettle();
-      expect(find.text('REVIEW'), findsOneWidget);
-      await tester.tap(find.text('DONE'));
+      expect(find.text('Review'), findsOneWidget);
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.byType(ResultScreen), findsOneWidget);
 
-      await tester.tap(find.text('REMATCH'));
+      await tester.tap(find.text('Rematch'));
       await tester.pumpAndSettle();
       expect(find.byType(GameScreen), findsOneWidget);
       expect(find.text('White to move'), findsOneWidget);
@@ -472,7 +472,7 @@ void main() {
 
       await openGame(tester, twoPlayers());
       await finishWithFoolsMate(tester);
-      await tester.tap(find.text('HOME'));
+      await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
     });
@@ -485,14 +485,14 @@ void main() {
         await tester.tap(find.byTooltip('Game menu'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('RESUME'));
+        await tester.tap(find.text('Resume'));
         await tester.pumpAndSettle();
 
         await finishWithFoolsMate(tester);
         expect(find.byType(ResultScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.text('HOME'));
-        expect(tester.getRect(find.text('HOME')).bottom, lessThanOrEqualTo(size.height));
+        await tester.ensureVisible(find.text('Home'));
+        expect(tester.getRect(find.text('Home')).bottom, lessThanOrEqualTo(size.height));
       });
     }
   });

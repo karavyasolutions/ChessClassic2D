@@ -16,18 +16,18 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull);
         await passSplash(tester);
-        expect(find.text('PLAY COMPUTER'), findsOneWidget);
+        expect(find.text('Play Computer'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 
       testWidgets('new game and game board lay out; board is square and fits', (tester) async {
         await pumpChessApp(tester, size: size);
-        await tester.tap(find.text('PLAY COMPUTER'));
+        await tester.tap(find.text('Play Computer'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        await tester.ensureVisible(find.text('START'));
-        await tester.tap(find.text('START'));
+        await tester.ensureVisible(find.text('Start'));
+        await tester.tap(find.text('Start'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
@@ -43,13 +43,13 @@ void main() {
 
       testWidgets('settings and how to play lay out', (tester) async {
         await pumpChessApp(tester, size: size);
-        await tester.tap(find.text('SETTINGS'));
+        await tester.tap(find.text('Settings'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('HOW TO PLAY'));
-        await tester.tap(find.text('HOW TO PLAY'));
+        await tester.ensureVisible(find.text('How to Play'));
+        await tester.tap(find.text('How to Play'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       });

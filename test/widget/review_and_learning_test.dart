@@ -17,19 +17,27 @@ void main() {
   String label(WidgetTester tester) =>
       tester.widget<Text>(find.byKey(const ValueKey('review-label'))).data!;
 
-  /// The review screen's nav buttons, found by their text.
-  PillButton nav(WidgetTester tester, String text) => tester.widget<PillButton>(find.widgetWithText(PillButton, text));
+  /// The review screen's icon-only nav buttons, named here by the arrows
+  /// they show: << first, < previous, > next, >> last.
+  Finder navButton(String arrow) => find.byKey(ValueKey('review-${const {
+        '<<': 'First position',
+        '<': 'Previous move',
+        '>': 'Next move',
+        '>>': 'Last position',
+      }[arrow]}'));
 
-  Future<void> press(WidgetTester tester, String text) async {
-    await tester.tap(find.widgetWithText(PillButton, text));
+  PillButton nav(WidgetTester tester, String arrow) => tester.widget<PillButton>(navButton(arrow));
+
+  Future<void> press(WidgetTester tester, String arrow) async {
+    await tester.tap(navButton(arrow));
     await tester.pumpAndSettle();
   }
 
   Future<void> openReview(WidgetTester tester, {Size size = TestScreens.phone}) async {
     await openGame(tester, twoPlayers(), size: size);
     await finishWithFoolsMate(tester);
-    await tester.ensureVisible(find.text('REVIEW GAME'));
-    await tester.tap(find.text('REVIEW GAME'));
+    await tester.ensureVisible(find.text('Review Game'));
+    await tester.tap(find.text('Review Game'));
     await tester.pumpAndSettle();
     expect(find.byType(ReviewScreen), findsOneWidget);
   }
@@ -37,7 +45,7 @@ void main() {
   group('Review', () {
     testWidgets('opens on the final position with the mate highlighted', (tester) async {
       await openReview(tester);
-      expect(find.text('REVIEW'), findsOneWidget);
+      expect(find.text('Review'), findsOneWidget);
       expect(label(tester), 'Move 2  … Qh4#');
       expect(pieceOn(tester, 'h4')?.kind, PieceKind.queen);
       expect(board(tester).highlights.check, Square.parse('e1'));
@@ -84,11 +92,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(board(tester).orientation, Side.black);
 
-      await tester.tap(find.text('DONE'));
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(find.byType(ResultScreen), findsOneWidget);
 
-      await tester.tap(find.text('REVIEW GAME'));
+      await tester.tap(find.text('Review Game'));
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -99,7 +107,7 @@ void main() {
       testWidgets('fits on $name', (tester) async {
         await openReview(tester, size: size);
         expect(tester.takeException(), isNull);
-        expect(tester.getRect(find.text('DONE')).bottom, lessThanOrEqualTo(size.height));
+        expect(tester.getRect(find.text('Done')).bottom, lessThanOrEqualTo(size.height));
         final boardRect = tester.getRect(find.byType(ChessBoard));
         expect(boardRect.width, greaterThan(size.width * 0.5), reason: 'board stays large');
       });
@@ -113,7 +121,7 @@ void main() {
 
     Future<void> openHowToPlay(WidgetTester tester) async {
       await pumpChessApp(tester);
-      await tester.tap(find.text('HOW TO PLAY'));
+      await tester.tap(find.text('How to Play'));
       await tester.pumpAndSettle();
       expect(find.byType(HowToPlayScreen), findsOneWidget);
     }
@@ -168,7 +176,7 @@ void main() {
         await pumpChessApp(tester, size: size, prefs: {});
         expect(find.byType(HowToPlayScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
-        await tester.ensureVisible(find.text('GOT IT'));
+        await tester.ensureVisible(find.text('Got it'));
         expect(tester.takeException(), isNull);
       });
     }

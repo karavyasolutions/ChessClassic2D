@@ -15,6 +15,7 @@ Sources: `chess.md` (requirements), `../Chess_Game_Plan.pdf` (product/design spe
 | Undo | **Removed** (2026-12-09): moves can't be taken back at any level |
 | Saved games | **Removed** (2026-12-09): no Saved Games screen, no Continue, no Save Game in the menu, no database |
 | Puzzles | **Removed** (2026-12-09): no Puzzles screen or dataset |
+| Visual design | **Changed** (2026-12-09, at the owner's request): the "Neon Pop" redesign (dark aurora background, glass cards, gradient buttons, Poppins, rounded glowing board, Neon board theme by default) replaces the PDF's retro look. Screen content and flows still follow the PDF. See `docs/reports/REDESIGN_REPORT.md` |
 | Hints | Unlimited Beginner/Easy, 3 per game Medium, none Hard |
 | Privacy policy | In-app placeholder now; hosted URL needed before Play release (**reminder at Phase 7**) |
 | Git | Local repo, commit per phase, **no push without permission** |

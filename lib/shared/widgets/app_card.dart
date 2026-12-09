@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Rounded surface used for list items (How to Play rows,
+/// Translucent "glass" card with a hairline border, used for list items (How to Play rows,
 /// Settings groups).
 class AppCard extends StatelessWidget {
   const AppCard({
@@ -28,7 +28,7 @@ class AppCard extends StatelessWidget {
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: outlined ? const BorderSide(color: AppColors.outline, width: 1.5) : BorderSide.none,
+        side: BorderSide(color: outlined ? AppColors.textSecondary : AppColors.outline),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

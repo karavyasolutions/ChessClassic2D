@@ -18,7 +18,8 @@ class SettingsRepository {
   static const _legalMoves = 'settings.legalMoves';
   static const _confirmResign = 'settings.confirmResign';
   static const _coordinates = 'settings.coordinates';
-  static const _boardTheme = 'settings.boardTheme';
+  // New key with the 2026-12-09 redesign, so every install starts on Neon.
+  static const _boardTheme = 'settings.boardThemeId';
   static const _lastColor = 'newGame.color';
   static const _lastDifficulty = 'newGame.difficulty';
   static const _lastTime = 'newGame.timeControl';

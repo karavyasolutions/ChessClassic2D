@@ -42,7 +42,10 @@ class OptionGroup<T> extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, textAlign: TextAlign.center, style: AppTextStyles.sectionLabel),
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.xs),
+            child: Text(label.toUpperCase(), style: AppTextStyles.overline),
+          ),
           const SizedBox(height: AppSpacing.sm),
           for (final row in rows)
             Padding(
@@ -54,7 +57,10 @@ class OptionGroup<T> extends StatelessWidget {
                     Expanded(
                       child: PillButton(
                         label: item.label,
-                        tone: item.tone,
+                        // Glass until chosen; the choice lights up in its colour.
+                        tone: item.value == selected
+                            ? (item.tone == ButtonTone.neutral ? ButtonTone.primary : item.tone)
+                            : ButtonTone.neutral,
                         compact: true,
                         selected: item.value == selected,
                         icon: item.value == selected ? Icons.check_rounded : null,

@@ -5,16 +5,16 @@ import '../../../core/theme/app_theme.dart';
 
 enum StatusKind {
   /// "Your move", "White to move".
-  turn(AppColors.gold),
+  turn(AppColors.lime),
 
   /// "Computer is thinking…"
-  waiting(AppColors.textSecondary),
+  waiting(AppColors.cyan),
 
   /// "CHECK!"
   check(AppColors.red),
 
   /// "Pawn promotion", draw offers.
-  info(AppColors.cyan);
+  info(AppColors.pink);
 
   const StatusKind(this.color);
   final Color color;
@@ -46,11 +46,42 @@ class StatusBanner extends StatelessWidget {
             ),
           );
         },
-        child: Text(
-          text,
+        child: Container(
           key: ValueKey('$kind$text'),
-          textAlign: TextAlign.center,
-          style: AppTextStyles.status.copyWith(color: kind.color),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: kind == StatusKind.check ? AppColors.red : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+            border: Border.all(color: kind == StatusKind.check ? AppColors.red : AppColors.outline),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (kind != StatusKind.check) ...[
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: kind.color,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: kind.color, blurRadius: 6)],
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.status.copyWith(
+                    fontWeight: kind == StatusKind.check ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

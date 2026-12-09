@@ -8,8 +8,9 @@ import '../../../core/navigation/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/board/chess_board.dart';
+import '../../../shared/widgets/gradient_text.dart';
 import '../../../shared/widgets/pill_button.dart';
-import '../../../shared/widgets/starry_background.dart';
+import '../../../shared/widgets/aurora_background.dart';
 import '../../result/game_result.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../game_review.dart';
@@ -93,7 +94,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     final atEnd = _ply == _review.lastPly;
 
     return Scaffold(
-      body: StarryBackground(
+      body: AuroraBackground(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -109,7 +110,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                         Expanded(
                           child: Semantics(
                             header: true,
-                            child: Text('REVIEW', textAlign: TextAlign.center, style: AppTextStyles.screenTitle),
+                            child: GradientText('Review', style: AppTextStyles.screenTitle),
                           ),
                         ),
                         IconButton(
@@ -152,10 +153,13 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     const SizedBox(height: AppSpacing.md),
                     Row(
                       children: [
-                        _navButton('<<', 'First position', ButtonTone.neutral, atStart ? null : () => _goTo(0)),
-                        _navButton('<', 'Previous move', ButtonTone.secondary, atStart ? null : () => _goTo(_ply - 1)),
-                        _navButton('>', 'Next move', ButtonTone.secondary, atEnd ? null : () => _goTo(_ply + 1)),
-                        _navButton('>>', 'Last position', ButtonTone.neutral,
+                        _navButton(Icons.first_page_rounded, 'First position', ButtonTone.neutral,
+                            atStart ? null : () => _goTo(0)),
+                        _navButton(Icons.chevron_left_rounded, 'Previous move', ButtonTone.secondary,
+                            atStart ? null : () => _goTo(_ply - 1)),
+                        _navButton(Icons.chevron_right_rounded, 'Next move', ButtonTone.secondary,
+                            atEnd ? null : () => _goTo(_ply + 1)),
+                        _navButton(Icons.last_page_rounded, 'Last position', ButtonTone.neutral,
                             atEnd ? null : () => _goTo(_review.lastPly)),
                       ],
                     ),
@@ -175,7 +179,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
     );
   }
 
-  Widget _navButton(String label, String meaning, ButtonTone tone, VoidCallback? onPressed) {
+  Widget _navButton(IconData icon, String meaning, ButtonTone tone, VoidCallback? onPressed) {
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
@@ -186,7 +190,14 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
           excludeSemantics: true,
           child: Tooltip(
             message: meaning,
-            child: PillButton(label: label, tone: tone, compact: true, onPressed: onPressed),
+            child: PillButton(
+              key: ValueKey('review-$meaning'),
+              label: '',
+              icon: icon,
+              tone: tone,
+              compact: true,
+              onPressed: onPressed,
+            ),
           ),
         ),
       ),
@@ -237,7 +248,7 @@ class _MoveChip extends StatelessWidget {
       selected: current,
       button: true,
       child: Material(
-        color: current ? AppColors.gold : AppColors.surface,
+        color: current ? AppColors.lime : AppColors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
@@ -247,7 +258,7 @@ class _MoveChip extends StatelessWidget {
             child: Text(
               label,
               style: AppTextStyles.caption.copyWith(
-                color: current ? AppColors.navy : AppColors.textPrimary,
+                color: current ? AppColors.onBright : AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
               ),
             ),

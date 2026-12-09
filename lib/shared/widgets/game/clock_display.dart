@@ -35,16 +35,24 @@ class ClockDisplay extends StatelessWidget {
         ? AppColors.surface
         : low
             ? AppColors.red
-            : AppColors.cream;
-    final fg = active && !low ? AppColors.navy : AppColors.textPrimary;
+            : AppColors.lime;
+    final fg = !active
+        ? AppColors.textSecondary
+        : low
+            ? AppColors.textPrimary
+            : AppColors.onBright;
 
     return Semantics(
       label: 'Clock ${formatClock(remaining)}${active ? ', running' : ''}',
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: active ? [BoxShadow(color: bg.withValues(alpha: 0.45), blurRadius: 14)] : null,
+        ),
         child: Text(formatClock(remaining), style: AppTextStyles.clock.copyWith(color: fg)),
       ),
     );

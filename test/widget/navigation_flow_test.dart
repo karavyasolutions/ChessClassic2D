@@ -1,4 +1,5 @@
 import 'package:chess_game/core/constants/game_options.dart';
+import 'package:chess_game/core/theme/board_theme.dart';
 import 'package:chess_game/features/game/screens/game_screen.dart';
 import 'package:chess_game/features/home/screens/home_screen.dart';
 import 'package:chess_game/features/how_to_play/screens/how_to_play_screen.dart';
@@ -23,8 +24,8 @@ void main() {
       expect(find.byType(HowToPlayScreen), findsOneWidget);
       expect(find.text('Welcome! Here is how each piece moves.'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('GOT IT'));
-      await tester.tap(find.text('GOT IT'));
+      await tester.ensureVisible(find.text('Got it'));
+      await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
 
       expect(find.byType(HomeScreen), findsOneWidget);
@@ -44,10 +45,10 @@ void main() {
   group('Home', () {
     testWidgets('shows the four menu options (no puzzles or saved games)', (tester) async {
       await pumpChessApp(tester);
-      for (final label in ['PLAY COMPUTER', 'TWO PLAYERS', 'HOW TO PLAY', 'SETTINGS']) {
+      for (final label in ['Play Computer', 'Two Players', 'How to Play', 'Settings']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
-      for (final removed in ['PUZZLES', 'SAVED GAMES', 'CONTINUE']) {
+      for (final removed in ['Puzzles', 'Saved Games', 'Continue']) {
         expect(find.text(removed), findsNothing, reason: removed);
       }
     });
@@ -82,14 +83,14 @@ void main() {
 
     testWidgets('How to Play opens and Got it returns Home', (tester) async {
       await pumpChessApp(tester);
-      await tester.tap(find.text('HOW TO PLAY'));
+      await tester.tap(find.text('How to Play'));
       await tester.pumpAndSettle();
       expect(find.byType(HowToPlayScreen), findsOneWidget);
       for (final kind in ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king']) {
         expect(find.byKey(ValueKey('demo-$kind')), findsOneWidget, reason: kind);
       }
-      await tester.ensureVisible(find.text('GOT IT'));
-      await tester.tap(find.text('GOT IT'));
+      await tester.ensureVisible(find.text('Got it'));
+      await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
     });
@@ -98,27 +99,27 @@ void main() {
   group('New Game', () {
     testWidgets('Play Computer shows colour and difficulty', (tester) async {
       await pumpChessApp(tester);
-      await tester.tap(find.text('PLAY COMPUTER'));
+      await tester.tap(find.text('Play Computer'));
       await tester.pumpAndSettle();
       expect(find.byType(NewGameScreen), findsOneWidget);
-      expect(find.text('Play as'), findsOneWidget);
-      expect(find.text('Difficulty'), findsOneWidget);
+      expect(find.text('PLAY AS'), findsOneWidget);
+      expect(find.text('DIFFICULTY'), findsOneWidget);
       expect(find.text('Time: 10 min'), findsOneWidget);
     });
 
     testWidgets('Two Players hides colour and difficulty', (tester) async {
       await pumpChessApp(tester);
-      await tester.tap(find.text('TWO PLAYERS'));
+      await tester.tap(find.text('Two Players'));
       await tester.pumpAndSettle();
       expect(find.byType(NewGameScreen), findsOneWidget);
-      expect(find.text('Play as'), findsNothing);
-      expect(find.text('Difficulty'), findsNothing);
+      expect(find.text('PLAY AS'), findsNothing);
+      expect(find.text('DIFFICULTY'), findsNothing);
       expect(find.text('Rotate board after each move'), findsOneWidget);
     });
 
     testWidgets('Start opens the board with the chosen options and remembers them', (tester) async {
       final container = await pumpChessApp(tester);
-      await tester.tap(find.text('PLAY COMPUTER'));
+      await tester.tap(find.text('Play Computer'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Black'));
@@ -127,8 +128,8 @@ void main() {
       await tester.pump();
       expect(find.text('Time: 15 | 10'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('START'));
-      await tester.tap(find.text('START'));
+      await tester.ensureVisible(find.text('Start'));
+      await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
 
       final game = tester.widget<GameScreen>(find.byType(GameScreen));
@@ -153,17 +154,17 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
 
       // Re-opening New Game starts from the remembered choices.
-      await tester.tap(find.text('PLAY COMPUTER'));
+      await tester.tap(find.text('Play Computer'));
       await tester.pumpAndSettle();
       expect(find.text('Time: 15 | 10'), findsOneWidget);
     });
 
     testWidgets('playing Black flips the board', (tester) async {
       await pumpChessApp(tester, prefs: {'app.seenTutorial': true, 'newGame.color': 'black'});
-      await tester.tap(find.text('PLAY COMPUTER'));
+      await tester.tap(find.text('Play Computer'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('START'));
-      await tester.tap(find.text('START'));
+      await tester.ensureVisible(find.text('Start'));
+      await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
       final board = tester.widget<ChessBoard>(find.byType(ChessBoard));
       expect(board.orientation.name, 'black');
@@ -173,7 +174,7 @@ void main() {
 
   testWidgets('Settings toggles save immediately', (tester) async {
     final container = await pumpChessApp(tester);
-    await tester.tap(find.text('SETTINGS'));
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
 
@@ -184,8 +185,15 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('settings.sound'), isFalse);
 
-    await tester.ensureVisible(find.text('PRIVACY POLICY'));
-    await tester.tap(find.text('PRIVACY POLICY'));
+    // Board theme: Neon by default; picking Ocean saves it at once.
+    expect(container.read(settingsProvider).boardTheme, BoardTheme.neon);
+    await tester.tap(find.byKey(const ValueKey('theme-ocean')));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).boardTheme, BoardTheme.ocean);
+    expect(prefs.getString('settings.boardThemeId'), 'ocean');
+
+    await tester.ensureVisible(find.text('Privacy Policy'));
+    await tester.tap(find.text('Privacy Policy'));
     await tester.pumpAndSettle();
     expect(find.text('Summary'), findsOneWidget);
   });

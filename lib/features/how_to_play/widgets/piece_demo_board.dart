@@ -12,7 +12,7 @@ import '../piece_demos.dart';
 /// Tapping the board steps forward by hand. When the system asks for reduced
 /// motion, the demo doesn't play by itself; tapping still works.
 class PieceDemoBoard extends StatefulWidget {
-  const PieceDemoBoard({super.key, required this.demo, this.theme = BoardTheme.classic});
+  const PieceDemoBoard({super.key, required this.demo, this.theme = BoardTheme.defaultTheme});
 
   final PieceDemo demo;
   final BoardTheme theme;

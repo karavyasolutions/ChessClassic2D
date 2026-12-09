@@ -5,27 +5,33 @@ import '../../core/services/haptics_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Colour role of a [PillButton], matching the PDF mockups.
+/// Colour role of a [PillButton].
 enum ButtonTone {
-  /// Green — main positive action (Play Computer, Start, Resume).
-  primary(AppColors.green),
+  /// Pink→violet — main positive action (Play Computer, Start, Resume).
+  primary(AppGradients.primary, AppColors.pink),
 
-  /// Blue — secondary action (Two Players, Hint, Review Game).
-  secondary(AppColors.blue),
+  /// Sky→indigo — secondary action (Two Players, Hint, Review Game).
+  secondary(AppGradients.secondary, AppColors.sky),
 
-  /// Red — destructive action (Resign, Delete, Home from a game).
-  destructive(AppColors.red),
+  /// Coral→crimson — destructive action (Resign, Leave).
+  destructive(AppGradients.destructive, AppColors.red),
 
-  /// Purple — neutral navigation (Settings, Back, Draw).
-  neutral(AppColors.deepPurple);
+  /// Glass — neutral navigation (Settings, Back, Draw).
+  neutral(null, AppColors.textPrimary);
 
-  const ButtonTone(this.color);
-  final Color color;
+  const ButtonTone(this.gradient, this.glow);
+
+  /// `null` = translucent glass.
+  final Gradient? gradient;
+
+  /// Colour of the soft shadow under the button.
+  final Color glow;
 
   Color get foreground => AppColors.textPrimary;
 }
 
-/// Rounded pill button with press-scale feedback and haptics.
+/// Rounded button with a gradient (or glass) fill, a soft coloured glow,
+/// press-scale feedback and haptics.
 class PillButton extends ConsumerStatefulWidget {
   const PillButton({
     super.key,
@@ -47,7 +53,7 @@ class PillButton extends ConsumerStatefulWidget {
   /// Smaller height for in-game controls and option chips.
   final bool compact;
 
-  /// Draws a gold ring — used by option groups (e.g. selected difficulty).
+  /// Draws a lime ring — used by option groups (e.g. selected difficulty).
   final bool selected;
 
   @override
@@ -71,9 +77,10 @@ class _PillButtonState extends ConsumerState<PillButton> {
   @override
   Widget build(BuildContext context) {
     final tone = widget.tone;
-    final bg = _enabled ? tone.color : AppColors.surface;
     final fg = _enabled ? tone.foreground : AppColors.textDisabled;
-    final height = widget.compact ? 40.0 : 50.0;
+    final height = widget.compact ? 44.0 : 54.0;
+    final gradient = _enabled ? tone.gradient : null;
+    final radius = BorderRadius.circular(widget.compact ? 14 : AppSpacing.buttonRadius);
 
     return Semantics(
       button: true,
@@ -95,32 +102,37 @@ class _PillButtonState extends ConsumerState<PillButton> {
             constraints: BoxConstraints(minHeight: height < AppSpacing.minTouchTarget ? AppSpacing.minTouchTarget : height),
             padding: EdgeInsets.symmetric(horizontal: widget.compact ? AppSpacing.md : AppSpacing.lg),
             decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
-              border: widget.selected ? Border.all(color: AppColors.gold, width: 3) : null,
-              boxShadow: _enabled && !_pressed
-                  ? const [BoxShadow(color: Color(0x66000000), offset: Offset(0, 3), blurRadius: 4)]
+              gradient: gradient,
+              color: gradient == null ? (_enabled ? AppColors.deepPurple : AppColors.surface) : null,
+              borderRadius: radius,
+              border: widget.selected
+                  ? Border.all(color: AppColors.lime, width: 2.5)
+                  : gradient == null
+                      ? Border.all(color: AppColors.outline)
+                      : null,
+              boxShadow: gradient != null && !_pressed
+                  ? [BoxShadow(color: tone.glow.withValues(alpha: 0.26), offset: const Offset(0, 3), blurRadius: 14)]
                   : null,
             ),
             alignment: Alignment.center,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.icon != null) ...[
-                  Icon(widget.icon, color: fg, size: 20),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                Flexible(
+                if (widget.icon != null) Icon(widget.icon, color: fg, size: 20),
+                // An empty label makes an icon-only button.
+                if (widget.icon != null && widget.label.isNotEmpty) const SizedBox(width: AppSpacing.sm - 2),
+                if (widget.label.isNotEmpty)
+                  Flexible(
                   child: Text(
-                    widget.compact ? widget.label : widget.label.toUpperCase(),
+                    widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.button.copyWith(
                       color: fg,
-                      fontSize: widget.compact ? 14 : 15,
+                      fontSize: widget.compact ? 14 : 16,
                     ),
                   ),
-                ),
+                  ),
               ],
             ),
           ),

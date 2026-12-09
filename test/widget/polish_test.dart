@@ -102,9 +102,9 @@ void main() {
       final container = await openGame(tester, twoPlayers(), sounds: played);
       await tester.tap(find.byTooltip('Game menu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('SOUND: ON'));
+      await tester.tap(find.text('Sound: On'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('RESUME'));
+      await tester.tap(find.text('Resume'));
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).soundOn, isFalse);
 

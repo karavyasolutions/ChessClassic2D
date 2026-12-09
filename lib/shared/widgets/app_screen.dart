@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
-import 'starry_background.dart';
+import 'aurora_background.dart';
+import 'gradient_text.dart';
 
 /// Standard page frame: starry background, safe area, centred column with a
-/// maximum width (so tablets keep phone-like proportions), optional gold title.
+/// maximum width (so tablets keep phone-like proportions), optional gradient title.
 ///
 /// When [scrollable] is true the content scrolls on very small screens instead
 /// of overflowing.
@@ -38,7 +39,7 @@ class AppScreen extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.md),
             child: Semantics(
               header: true,
-              child: Text(title!, textAlign: TextAlign.center, style: AppTextStyles.screenTitle),
+              child: GradientText(title!, style: AppTextStyles.screenTitle),
             ),
           ),
         if (scrollable) child else Expanded(child: child),
@@ -46,7 +47,7 @@ class AppScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      body: StarryBackground(
+      body: AuroraBackground(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(

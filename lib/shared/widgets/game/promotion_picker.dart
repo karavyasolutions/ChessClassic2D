@@ -37,7 +37,7 @@ class PromotionPicker extends StatelessWidget {
               child: Text(
                 'Choose a piece',
                 textAlign: TextAlign.center,
-                style: AppTextStyles.status.copyWith(color: AppColors.gold),
+                style: AppTextStyles.status.copyWith(color: AppColors.lime),
               ),
             ),
             SizedBox(
@@ -88,7 +88,7 @@ class _Choice extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: isDefault ? AppColors.gold : Colors.transparent,
+            color: isDefault ? AppColors.lime : AppColors.outline,
             width: 2,
           ),
         ),

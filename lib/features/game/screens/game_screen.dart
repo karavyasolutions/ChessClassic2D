@@ -15,7 +15,7 @@ import '../../../shared/widgets/game/player_bar.dart';
 import '../../../shared/widgets/game/promotion_picker.dart';
 import '../../../shared/widgets/game/status_banner.dart';
 import '../../../shared/widgets/pill_button.dart';
-import '../../../shared/widgets/starry_background.dart';
+import '../../../shared/widgets/aurora_background.dart';
 import '../../result/game_result.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../controller/game_controller.dart';
@@ -100,7 +100,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        body: StarryBackground(
+        body: AuroraBackground(
           child: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -110,8 +110,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                   child: Column(
                     children: [
-                      // Bars, status and board stay together as one block
-                      // (as in the mockup); spare height goes around it.
+                      // Bars, status, board and controls stay together as one
+                      // block; spare height goes around it.
                       Expanded(
                         child: Center(
                           child: Column(
@@ -144,8 +144,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                       check: game.checkSquare,
                                       hintFrom: game.hint?.move.from,
                                       hintTo: game.hint?.move.to,
-                                      legalTargets:
-                                          showLegalMoves && promotion == null ? game.targets : const {},
+                                      legalTargets: showLegalMoves && promotion == null ? game.targets : const {},
                                     ),
                                     moveAnimation: lastMove == null
                                         ? null
@@ -155,9 +154,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                             captured: lastMove.captured,
                                             capturedOn: lastMove.capturedOn,
                                           ),
-                                    onSquareTap: (square) => promotion != null
-                                        ? controller.cancelPromotion()
-                                        : controller.tapSquare(square),
+                                    onSquareTap: (square) =>
+                                        promotion != null ? controller.cancelPromotion() : controller.tapSquare(square),
                                     onDragStart: controller.startDrag,
                                     onDrop: controller.drop,
                                   ),
@@ -165,27 +163,27 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                               ),
                               _playerBar(game, bottomSide),
                               _MessageLine(game: game, notice: _notice),
+                              const SizedBox(height: AppSpacing.sm),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 200),
+                                child: promotion != null
+                                    ? PromotionPicker(
+                                        key: const ValueKey('promotion'),
+                                        side: promotion.side,
+                                        onSelected: controller.promote,
+                                        onCancel: controller.cancelPromotion,
+                                      )
+                                    : _GameControls(
+                                        key: const ValueKey('controls'),
+                                        game: game,
+                                        onDraw: _offerDraw,
+                                        onHint: controller.requestHint,
+                                        onResign: _resign,
+                                      ),
+                              ),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        child: promotion != null
-                            ? PromotionPicker(
-                                key: const ValueKey('promotion'),
-                                side: promotion.side,
-                                onSelected: controller.promote,
-                                onCancel: controller.cancelPromotion,
-                              )
-                            : _GameControls(
-                                key: const ValueKey('controls'),
-                                game: game,
-                                onDraw: _offerDraw,
-                                onHint: controller.requestHint,
-                                onResign: _resign,
-                              ),
                       ),
                       const SizedBox(height: AppSpacing.md),
                     ],
@@ -324,9 +322,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       final ok = await showConfirmDialog(
         context,
         title: config.vsComputer ? 'Resign?' : '${side.label} resigns?',
-        message: config.vsComputer
-            ? 'The computer will win this game.'
-            : '${side.opposite.label} will win this game.',
+        message: config.vsComputer ? 'The computer will win this game.' : '${side.opposite.label} will win this game.',
         confirmLabel: 'Resign',
         destructive: true,
       );
@@ -373,11 +369,11 @@ class _MessageLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final outcome = game.outcome;
     final (text, color) = switch (outcome) {
-      GameOutcome(:final winner?, :final reason) => ('${reason.label} · ${winner.label} wins', AppColors.gold),
-      GameOutcome(:final reason) => ('${reason.label} · Draw', AppColors.gold),
+      GameOutcome(:final winner?, :final reason) => ('${reason.label} · ${winner.label} wins', AppColors.lime),
+      GameOutcome(:final reason) => ('${reason.label} · Draw', AppColors.lime),
       null when game.inCheck => ('${game.turn.label} king is in check', AppColors.red),
       null when notice != null => (notice!, AppColors.textPrimary),
-      null when game.hint != null => ('Hint: ${game.hint!.san}', AppColors.cyan),
+      null when game.hint != null => ('Hint: ${game.hint!.san}', AppColors.pink),
       null when game.hintLoading => ('Looking for a good move…', AppColors.textSecondary),
       null => ('', AppColors.textSecondary),
     };
@@ -419,6 +415,7 @@ class _GameControls extends StatelessWidget {
         Expanded(
           child: PillButton(
             label: 'Draw',
+            icon: Icons.handshake_rounded,
             tone: ButtonTone.neutral,
             compact: true,
             onPressed: game.canOfferDraw ? onDraw : null,
@@ -429,6 +426,7 @@ class _GameControls extends StatelessWidget {
           Expanded(
             child: PillButton(
               label: hintLabel,
+              icon: Icons.lightbulb_rounded,
               tone: ButtonTone.secondary,
               compact: true,
               onPressed: game.canRequestHint ? onHint : null,
@@ -439,6 +437,7 @@ class _GameControls extends StatelessWidget {
         Expanded(
           child: PillButton(
             label: 'Resign',
+            icon: Icons.flag_rounded,
             tone: ButtonTone.destructive,
             compact: true,
             onPressed: game.canResign ? onResign : null,

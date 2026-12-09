@@ -11,7 +11,7 @@ import '../../../shared/widgets/app_dialogs.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/app_screen.dart';
 import '../../../shared/widgets/board/board_illustration.dart';
-import '../../../shared/widgets/pill_button.dart';
+import '../../../shared/widgets/menu_tile.dart';
 
 /// Screen 2: main menu.
 class HomeScreen extends StatelessWidget {
@@ -34,11 +34,11 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Short phones: smaller art and gaps so all options fit without scrolling.
+    // Short phones: smaller art and gaps so everything fits without scrolling.
     final height = MediaQuery.sizeOf(context).height;
     final compact = height < 700;
-    final artSize = compact ? 96.0 : (MediaQuery.sizeOf(context).shortestSide >= 600 ? 200.0 : 132.0);
-    final gap = SizedBox(height: compact ? AppSpacing.sm : AppSpacing.sm + 4);
+    final artSize = compact ? 92.0 : (MediaQuery.sizeOf(context).shortestSide >= 600 ? 190.0 : 136.0);
+    const gap = SizedBox(height: AppSpacing.sm + 4);
 
     return PopScope(
       canPop: false,
@@ -51,34 +51,57 @@ class HomeScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(height: compact ? AppSpacing.md : AppSpacing.lg),
-            const AppLogo(height: 40, color: AppColors.gold),
-            SizedBox(height: compact ? AppSpacing.sm : AppSpacing.md),
-            Center(
-              child: SizedBox(width: artSize, child: const BoardIllustration(pieces: _art)),
-            ),
+            const AppLogo(height: 48),
+            const SizedBox(height: AppSpacing.xs),
+            const Text('Play. Think. Win.', textAlign: TextAlign.center, style: AppTextStyles.caption),
             SizedBox(height: compact ? AppSpacing.md : AppSpacing.lg),
-            PillButton(
-              label: 'Play Computer',
-              tone: ButtonTone.primary,
-              onPressed: () => context.push(Routes.newGameFor(GameMode.computer.name)),
+            Center(
+              child: Transform.rotate(
+                angle: -0.08,
+                child: SizedBox(width: artSize, child: const BoardIllustration(pieces: _art)),
+              ),
+            ),
+            SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xl),
+            MenuTile(
+              large: true,
+              title: 'Play Computer',
+              subtitle: 'Four levels, Beginner to Hard',
+              icon: Icons.smart_toy_rounded,
+              gradient: AppGradients.primary,
+              glow: AppColors.pink,
+              onTap: () => context.push(Routes.newGameFor(GameMode.computer.name)),
             ),
             gap,
-            PillButton(
-              label: 'Two Players',
-              tone: ButtonTone.secondary,
-              onPressed: () => context.push(Routes.newGameFor(GameMode.twoPlayers.name)),
+            MenuTile(
+              large: true,
+              title: 'Two Players',
+              subtitle: 'Pass and play on one phone',
+              icon: Icons.people_alt_rounded,
+              gradient: AppGradients.secondary,
+              glow: AppColors.sky,
+              onTap: () => context.push(Routes.newGameFor(GameMode.twoPlayers.name)),
             ),
             gap,
-            PillButton(
-              label: 'How to Play',
-              tone: ButtonTone.neutral,
-              onPressed: () => context.push(Routes.howToPlay),
-            ),
-            gap,
-            PillButton(
-              label: 'Settings',
-              tone: ButtonTone.neutral,
-              onPressed: () => context.push(Routes.settings),
+            Row(
+              children: [
+                Expanded(
+                  child: MenuTile(
+                    title: 'How to Play',
+                    subtitle: 'Rules & moves',
+                    icon: Icons.school_rounded,
+                    onTap: () => context.push(Routes.howToPlay),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm + 4),
+                Expanded(
+                  child: MenuTile(
+                    title: 'Settings',
+                    subtitle: 'Sound, board',
+                    icon: Icons.tune_rounded,
+                    onTap: () => context.push(Routes.settings),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppSpacing.lg),
           ],

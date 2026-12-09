@@ -10,7 +10,7 @@ import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/board/board_illustration.dart';
 import '../../../shared/widgets/feedback_states.dart';
 import '../../../shared/widgets/pill_button.dart';
-import '../../../shared/widgets/starry_background.dart';
+import '../../../shared/widgets/aurora_background.dart';
 import '../app_startup.dart';
 
 /// Screen 1: logo, board illustration, loading indicator.
@@ -33,7 +33,7 @@ class SplashScreen extends ConsumerWidget {
     final startup = ref.watch(appStartupProvider);
 
     return Scaffold(
-      body: StarryBackground(
+      body: AuroraBackground(
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(

@@ -72,9 +72,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NotFoundScreen), findsOneWidget);
     expect(find.text('Page not found'), findsOneWidget);
-    await tester.tap(find.text('HOME'));
+    await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('PLAY COMPUTER'), findsOneWidget);
+    expect(find.text('Play Computer'), findsOneWidget);
   });
 
   testWidgets('a game or result address without its data goes Home', (tester) async {
@@ -82,7 +82,7 @@ void main() {
     for (final route in [Routes.game, Routes.result, Routes.review]) {
       container.read(routerProvider).go(route);
       await tester.pumpAndSettle();
-      expect(find.text('PLAY COMPUTER'), findsOneWidget, reason: route);
+      expect(find.text('Play Computer'), findsOneWidget, reason: route);
     }
   });
 }

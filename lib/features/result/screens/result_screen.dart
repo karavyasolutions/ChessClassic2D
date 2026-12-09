@@ -18,10 +18,22 @@ class ResultScreen extends ConsumerWidget {
   final GameResult result;
 
   static Color titleColor(ResultTone tone) => switch (tone) {
-        ResultTone.win => AppColors.green,
-        ResultTone.loss => AppColors.red,
-        ResultTone.draw => AppColors.cyan,
-      };
+    ResultTone.win => AppColors.lime,
+    ResultTone.loss => AppColors.red,
+    ResultTone.draw => AppColors.cyan,
+  };
+
+  static Gradient badgeGradient(ResultTone tone) => switch (tone) {
+    ResultTone.win => AppGradients.success,
+    ResultTone.loss => AppGradients.destructive,
+    ResultTone.draw => AppGradients.secondary,
+  };
+
+  static IconData badgeIcon(ResultTone tone) => switch (tone) {
+    ResultTone.win => Icons.emoji_events_rounded,
+    ResultTone.loss => Icons.sentiment_dissatisfied_rounded,
+    ResultTone.draw => Icons.handshake_rounded,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,21 +52,30 @@ class ResultScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
+            Center(
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  gradient: badgeGradient(result.tone),
+                  shape: BoxShape.circle,
+                  boxShadow: [BoxShadow(color: titleColor(result.tone).withValues(alpha: 0.45), blurRadius: 28)],
+                ),
+                child: Icon(badgeIcon(result.tone), color: AppColors.textPrimary, size: 38),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
             Semantics(
               header: true,
               child: Text(
                 result.title,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.screenTitle.copyWith(color: titleColor(result.tone), fontSize: 32),
+                style: AppTextStyles.overline.copyWith(color: titleColor(result.tone), fontSize: 14, letterSpacing: 2),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(
-              result.headline,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.screenTitle.copyWith(fontSize: 22),
-            ),
+            Text(result.headline, textAlign: TextAlign.center, style: AppTextStyles.screenTitle.copyWith(fontSize: 26)),
             const SizedBox(height: AppSpacing.sm),
             Text(result.reasonText, textAlign: TextAlign.center, style: AppTextStyles.caption),
             const SizedBox(height: AppSpacing.lg),
@@ -72,26 +93,39 @@ class ResultScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            Text(
-              result.summary,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs + 2),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppColors.outline),
+                ),
+                child: Text(
+                  result.summary,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
             PillButton(
               label: 'Review Game',
+              icon: Icons.replay_rounded,
               tone: ButtonTone.secondary,
               onPressed: () => context.push(Routes.review, extra: result),
             ),
             const SizedBox(height: AppSpacing.sm + 4),
             PillButton(
               label: 'Rematch',
+              icon: Icons.refresh_rounded,
               tone: ButtonTone.primary,
               onPressed: () => context.go(Routes.game, extra: result.config.rematch()),
             ),
             const SizedBox(height: AppSpacing.sm + 4),
             PillButton(
               label: 'Home',
+              icon: Icons.home_rounded,
               tone: ButtonTone.neutral,
               onPressed: () => context.go(Routes.home),
             ),

@@ -52,8 +52,7 @@ class BoardHighlights {
       other.legalTargets.containsAll(legalTargets);
 
   @override
-  int get hashCode =>
-      Object.hash(selected, lastMoveFrom, lastMoveTo, check, hintFrom, hintTo, legalTargets.length);
+  int get hashCode => Object.hash(selected, lastMoveFrom, lastMoveTo, check, hintFrom, hintTo, legalTargets.length);
 }
 
 /// Pieces to slide into place after a move. A new [id] starts a new
@@ -84,7 +83,7 @@ class ChessBoard extends StatefulWidget {
     required this.position,
     this.orientation = Side.white,
     this.highlights = BoardHighlights.none,
-    this.theme = BoardTheme.classic,
+    this.theme = BoardTheme.defaultTheme,
     this.showCoordinates = true,
     this.showBorder = true,
     this.moveAnimation,
@@ -125,17 +124,11 @@ class ChessBoard extends StatefulWidget {
 }
 
 class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
-  late final AnimationController _slide = AnimationController(
-    vsync: this,
-    duration: widget.animationDuration,
-  );
+  late final AnimationController _slide = AnimationController(vsync: this, duration: widget.animationDuration);
   late final CurvedAnimation _curve = CurvedAnimation(parent: _slide, curve: Curves.easeOutCubic);
 
   /// Shakes the king on [BoardHighlights.check] after the move has landed.
-  late final AnimationController _shake = AnimationController(
-    vsync: this,
-    duration: ChessBoard.shakeDuration,
-  );
+  late final AnimationController _shake = AnimationController(vsync: this, duration: ChessBoard.shakeDuration);
 
   /// Piece being taken by the current slide, and where.
   Piece? _captured;
@@ -199,11 +192,14 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxSide = constraints.biggest.shortestSide;
-        final border = widget.showBorder ? (maxSide / 160).clamp(1.0, 3.0) : 0.0;
+        final framed = widget.showBorder && widget.theme.frame != null;
+        final border = framed ? (maxSide / 160).clamp(1.0, 3.0) : 0.0;
         // Whole-pixel square size keeps every square identical.
         final squareSize = ((maxSide - border * 2) / 8).floorToDouble();
         final boardSize = squareSize * 8;
         final geometry = BoardGeometry(size: boardSize, orientation: widget.orientation);
+        // Rounded corners scale down on small boards (previews).
+        final radius = widget.theme.radius.clamp(0.0, boardSize * 0.04);
 
         Widget board = SizedBox.square(
           dimension: boardSize,
@@ -212,14 +208,17 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
             children: [
               Positioned.fill(
                 child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _BoardPainter(
-                      geometry: geometry,
-                      theme: widget.theme,
-                      highlights: widget.highlights,
-                      occupied: widget.position.pieces.keys.toSet(),
-                      showCoordinates: widget.showCoordinates,
-                      dragOver: _dragOver,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(radius),
+                    child: CustomPaint(
+                      painter: _BoardPainter(
+                        geometry: geometry,
+                        theme: widget.theme,
+                        highlights: widget.highlights,
+                        occupied: widget.position.pieces.keys.toSet(),
+                        showCoordinates: widget.showCoordinates,
+                        dragOver: _dragOver,
+                      ),
                     ),
                   ),
                 ),
@@ -239,7 +238,13 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
           child: Center(
             child: Container(
               padding: EdgeInsets.all(border),
-              color: widget.showBorder ? widget.theme.border : null,
+              decoration: widget.showBorder
+                  ? BoxDecoration(
+                      color: widget.theme.frame,
+                      borderRadius: BorderRadius.circular(radius + border),
+                      boxShadow: [BoxShadow(color: widget.theme.glow, blurRadius: 28, spreadRadius: 1)],
+                    )
+                  : null,
               child: board,
             ),
           ),
@@ -298,10 +303,8 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
         yield AnimatedBuilder(
           key: key,
           animation: _curve,
-          builder: (context, child) => Positioned.fromRect(
-            rect: Rect.lerp(begin, end, _curve.value)!.deflate(inset),
-            child: child!,
-          ),
+          builder: (context, child) =>
+              Positioned.fromRect(rect: Rect.lerp(begin, end, _curve.value)!.deflate(inset), child: child!),
           child: piece,
         );
       } else if (square == widget.highlights.check && entry.value.kind == PieceKind.king) {
@@ -310,10 +313,8 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
           rect: geometry.rectOf(square).deflate(inset),
           child: AnimatedBuilder(
             animation: _shake,
-            builder: (context, child) => Transform.translate(
-              offset: Offset(_shakeOffset(_shake.value) * geometry.squareSize, 0),
-              child: child,
-            ),
+            builder: (context, child) =>
+                Transform.translate(offset: Offset(_shakeOffset(_shake.value) * geometry.squareSize, 0), child: child),
             child: piece,
           ),
         );
@@ -413,11 +414,13 @@ class _BoardPainter extends CustomPainter {
     fill(highlights.selected, theme.selected);
     if (highlights.check != null) {
       final rect = geometry.rectOf(highlights.check!);
+      // A red glow behind the king, strongest in the middle.
       canvas.drawRect(
         rect,
         Paint()
           ..shader = RadialGradient(
-            colors: [theme.check, theme.check.withValues(alpha: 0.75)],
+            colors: [theme.check, theme.check.withValues(alpha: 0.85), theme.check.withValues(alpha: 0.25)],
+            stops: const [0, 0.55, 1],
           ).createShader(rect),
       );
     }
@@ -428,11 +431,11 @@ class _BoardPainter extends CustomPainter {
     final ring = Paint()
       ..color = theme.legalMove
       ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.08;
+      ..strokeWidth = s * 0.07;
     for (final target in highlights.legalTargets) {
       final rect = geometry.rectOf(target);
       if (occupied.contains(target)) {
-        canvas.drawCircle(rect.center, s * 0.44, ring);
+        canvas.drawCircle(rect.center, s * 0.45, ring);
       } else {
         canvas.drawCircle(rect.center, s * 0.16, dot);
       }
@@ -459,12 +462,22 @@ class _BoardPainter extends CustomPainter {
       final left = geometry.orientation == Side.white ? Square(0, i) : Square(7, 7 - i);
 
       final fileRect = geometry.rectOf(bottom);
-      _text(canvas, bottom.fileName, fontSize, theme.labelOn(bottom.isLight),
-          (size) => Offset(fileRect.right - size.width - pad, fileRect.bottom - size.height - pad / 2));
+      _text(
+        canvas,
+        bottom.fileName,
+        fontSize,
+        theme.labelOn(bottom.isLight),
+        (size) => Offset(fileRect.right - size.width - pad, fileRect.bottom - size.height - pad / 2),
+      );
 
       final rankRect = geometry.rectOf(left);
-      _text(canvas, left.rankName, fontSize, theme.labelOn(left.isLight),
-          (size) => Offset(rankRect.left + pad, rankRect.top + pad / 2));
+      _text(
+        canvas,
+        left.rankName,
+        fontSize,
+        theme.labelOn(left.isLight),
+        (size) => Offset(rankRect.left + pad, rankRect.top + pad / 2),
+      );
     }
   }
 
@@ -472,7 +485,7 @@ class _BoardPainter extends CustomPainter {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700, color: color),
+        style: TextStyle(fontFamily: 'Poppins', fontSize: fontSize, fontWeight: FontWeight.w600, color: color),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

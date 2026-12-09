@@ -54,11 +54,11 @@ void main() {
     final s = (await repoWith({
       'newGame.difficulty': 'grandmaster',
       'newGame.timeControl': '',
-      'settings.boardTheme': 'does-not-exist',
+      'settings.boardThemeId': 'does-not-exist',
     }))
         .load();
     expect(s.lastDifficulty, const AppSettings().lastDifficulty);
     expect(s.lastTimeControl, TimeControl.defaultValue);
-    expect(s.boardTheme.id, 'classic');
+    expect(s.boardTheme.id, 'neon');
   });
 }

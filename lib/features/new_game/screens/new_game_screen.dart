@@ -68,7 +68,7 @@ class _NewGameScreenState extends ConsumerState<NewGameScreen> {
     const gap = SizedBox(height: AppSpacing.lg);
 
     return AppScreen(
-      title: _vsComputer ? 'NEW GAME' : 'TWO PLAYERS',
+      title: _vsComputer ? 'New Game' : 'Two Players',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
