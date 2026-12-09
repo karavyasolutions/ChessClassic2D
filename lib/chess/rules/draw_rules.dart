@@ -41,6 +41,29 @@ abstract final class DrawRules {
     return colours.length == 1;
   }
 
+  /// Could [side] ever checkmate, with the opponent's help? Decides a
+  /// timeout (FIDE 6.9): a flag-fall loses, unless the opponent could never
+  /// mate, in which case it is a draw.
+  ///
+  /// False for a lone king, and for a single minor piece (or bishops all on
+  /// one colour) when the defender has nothing that could box its own king in.
+  static bool hasMatingMaterial(BoardPosition board, Side side) {
+    final own = <Square, Piece>{};
+    final theirs = <Square, Piece>{};
+    for (final e in board.pieces.entries) {
+      if (e.value.kind == PieceKind.king) continue;
+      (e.value.side == side ? own : theirs)[e.key] = e.value;
+    }
+    if (own.isEmpty) return false;
+    if (theirs.isNotEmpty) return true;
+    if (own.length == 1 && own.values.single.kind != PieceKind.pawn) {
+      return own.values.single.kind == PieceKind.rook || own.values.single.kind == PieceKind.queen;
+    }
+    final bishopsOnly = own.values.every((p) => p.kind == PieceKind.bishop);
+    if (bishopsOnly) return own.keys.map((s) => s.isLight).toSet().length > 1;
+    return true;
+  }
+
   /// Identifies a position for repetition (FIDE 9.2.3): same pieces on the
   /// same squares, same side to move, same castling rights, and the same
   /// en-passant possibility. [enPassantPossible] must say whether an

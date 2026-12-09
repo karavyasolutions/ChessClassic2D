@@ -1,10 +1,19 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../chess/clock/chess_clock.dart';
+import '../../../chess/engine/background_chess_engine.dart';
+import '../../../chess/engine/chess_engine.dart';
 import '../../../chess/models/chess_move.dart';
+import '../../../chess/models/game_outcome.dart';
 import '../../../chess/models/piece.dart';
 import '../../../chess/models/square.dart';
 import '../../../chess/rules/bishop_rules.dart';
 import '../../../chess/rules/chess_rules.dart';
+import '../../../chess/rules/draw_rules.dart';
 import '../../../core/constants/game_options.dart';
 import '../../../core/services/haptics_service.dart';
 import 'game_state.dart';
@@ -13,38 +22,79 @@ import 'game_state.dart';
 /// overriding or changing this one provider.
 final chessRulesProvider = Provider<ChessRules>((ref) => const BishopRules());
 
+/// The computer opponent. Replaceable in the same way as the rules.
+final chessEngineProvider = Provider<ChessEngine>((ref) {
+  final engine = BackgroundChessEngine();
+  ref.onDispose(engine.dispose);
+  return engine;
+});
+
+/// Clock time source; `null` = the real monotonic clock. Tests override it.
+final clockTimeSourceProvider = Provider<TimeSource?>((ref) => null);
+
+/// Shortest time the computer appears to think, so instant replies don't
+/// feel abrupt.
+final minThinkTimeProvider = Provider<Duration>((ref) => const Duration(milliseconds: 400));
+
 /// One controller per game screen, keyed by its [GameConfig].
 final gameControllerProvider =
     NotifierProvider.autoDispose.family<GameController, GameState, GameConfig>(GameController.new);
 
-/// Turns player input (taps, drags, promotion choices) into legal moves and
-/// publishes a new [GameState] after each one.
+/// Engine settings for each difficulty (PDF §4).
+EngineStrength strengthFor(Difficulty difficulty) => switch (difficulty) {
+      Difficulty.beginner => EngineStrength.beginner,
+      Difficulty.easy => EngineStrength.easy,
+      Difficulty.medium => EngineStrength.medium,
+      Difficulty.hard => EngineStrength.hard,
+    };
+
+/// Runs a game: turns player input into legal moves, asks the computer for
+/// its moves, and keeps the clocks.
 ///
 /// All chess decisions go through [RulesGame]; this class never checks
-/// piece movement itself.
+/// piece movement itself, and every computer move is re-validated before it
+/// is played.
 class GameController extends Notifier<GameState> {
   GameController(this.config);
 
   final GameConfig config;
 
   late RulesGame _game;
+  late ChessEngine _engine;
+  ChessClock? _clock;
+  Timer? _flagTimer;
+
+  /// Endings decided outside the board (timeout now; resignation and draw
+  /// agreement in Phase 4).
+  GameOutcome? _forcedOutcome;
+
+  /// Increases with every engine request; replies to older ones are ignored.
+  int _engineRequest = 0;
+  bool _paused = false;
+  final Random _random = Random();
+
+  /// The game clock, or `null` for untimed games. Widgets read the live
+  /// remaining time from it.
+  ChessClock? get clock => _clock;
 
   @override
   GameState build() {
-    _game = ref.read(chessRulesProvider).newGame(fen: config.startFen);
-    return _snapshot();
+    // Read once: providers can't be read inside onDispose.
+    _engine = ref.read(chessEngineProvider);
+    ref.onDispose(() {
+      _flagTimer?.cancel();
+      _stopEngine();
+    });
+    return _start();
   }
 
   /// Whether a human may move [side]'s pieces.
-  ///
-  /// Two players: both sides. Against the computer the engine arrives in
-  /// Phase 3; until then the player moves both sides so games can be tested.
-  bool humanControls(Side side) => true;
+  bool humanControls(Side side) => !config.vsComputer || side == config.humanSide;
 
   /// A tap on [square]: select a piece, move the selected piece there, or
   /// clear the selection.
   void tapSquare(Square square) {
-    if (state.isOver || state.promotion != null) return;
+    if (!_acceptsInput) return;
     final selected = state.selected;
     if (selected != null && state.targets.contains(square)) {
       _attemptMove(selected, square);
@@ -62,7 +112,7 @@ class GameController extends Notifier<GameState> {
 
   /// Start of a drag on [square]. Returns whether that piece may be dragged.
   bool startDrag(Square square) {
-    if (state.isOver || state.promotion != null || !_canPickUp(square)) return false;
+    if (!_acceptsInput || !_canPickUp(square)) return false;
     if (state.selected != square) _select(square);
     return true;
   }
@@ -70,7 +120,7 @@ class GameController extends Notifier<GameState> {
   /// A piece dragged from [from] was released over [to] (`null` = off the
   /// board). Illegal drops leave the piece where it was, still selected.
   void drop(Square from, Square? to) {
-    if (to == null || to == from) return;
+    if (!_acceptsInput || to == null || to == from) return;
     if (!_attemptMove(from, to)) _select(from);
   }
 
@@ -89,16 +139,63 @@ class GameController extends Notifier<GameState> {
 
   /// Starts the same game again from the beginning.
   void restart() {
-    _game = ref.read(chessRulesProvider).newGame(fen: config.startFen);
+    _flagTimer?.cancel();
+    _stopEngine();
+    state = _start();
+  }
+
+  /// Stops the clocks and the computer (app in the background).
+  void pause() {
+    if (_paused || state.isOver) return;
+    _paused = true;
+    _clock?.pause();
+    _flagTimer?.cancel();
+    _stopEngine();
     state = _snapshot();
   }
 
+  /// Continues after [pause]; the computer restarts its search if it was
+  /// thinking.
+  void resume() {
+    if (!_paused) return;
+    _paused = false;
+    if (!state.isOver) {
+      _clock?.resume();
+      _scheduleFlagCheck();
+    }
+    state = _snapshot();
+    _maybeComputerMove();
+  }
+
+  // ------------------------------------------------------------ internals
+
+  GameState _start() {
+    _game = ref.read(chessRulesProvider).newGame(fen: config.startFen);
+    _forcedOutcome = null;
+    _paused = false;
+    final initial = config.timeControl.initial;
+    _clock = initial == null
+        ? null
+        : ChessClock(
+            initial: initial,
+            increment: config.timeControl.increment,
+            now: ref.read(clockTimeSourceProvider),
+          );
+    // The clock of the side to move starts with the game.
+    if (_game.outcome == null) {
+      _clock?.start(_game.turn);
+      _scheduleFlagCheck();
+    }
+    // The computer may move first (human playing Black).
+    Future.microtask(_maybeComputerMove);
+    return _snapshot();
+  }
+
+  bool get _acceptsInput => !state.isOver && !_paused && state.promotion == null && humanControls(state.turn);
+
   bool _canPickUp(Square square) {
     final piece = state.board[square];
-    return piece != null &&
-        piece.side == state.turn &&
-        humanControls(piece.side) &&
-        state.canMoveFrom(square);
+    return piece != null && piece.side == state.turn && humanControls(piece.side) && state.canMoveFrom(square);
   }
 
   /// Returns false if no legal move goes from [from] to [to].
@@ -118,9 +215,25 @@ class GameController extends Notifier<GameState> {
   }
 
   void _play(ChessMove move) {
+    if (state.isOver) return;
+    final mover = _game.turn;
+    // A move made after the flag fell doesn't count.
+    if (_clock?.isFlagged(mover) ?? false) {
+      _flag(mover);
+      return;
+    }
     final record = _game.play(move);
     if (record == null) return;
+
+    if (_game.outcome != null) {
+      _clock?.stop();
+      _flagTimer?.cancel();
+    } else {
+      _clock?.switchAfterMove(mover);
+      _scheduleFlagCheck();
+    }
     state = _snapshot();
+
     final haptics = ref.read(hapticsProvider);
     if (record.givesCheck || state.isOver) {
       haptics.alert();
@@ -129,14 +242,115 @@ class GameController extends Notifier<GameState> {
     } else {
       haptics.move();
     }
+    _maybeComputerMove();
+  }
+
+  // ---------------------------------------------------------------- clock
+
+  void _scheduleFlagCheck() {
+    _flagTimer?.cancel();
+    final clock = _clock;
+    final side = clock?.runningSide;
+    if (clock == null || side == null) return;
+    _flagTimer = Timer(clock.remaining(side) + const Duration(milliseconds: 5), () {
+      if (!ref.mounted) return;
+      if (clock.isFlagged(side)) {
+        _flag(side);
+      } else {
+        _scheduleFlagCheck();
+      }
+    });
+  }
+
+  /// [side] ran out of time: the opponent wins, or it's a draw if the
+  /// opponent could never checkmate (FIDE 6.9).
+  void _flag(Side side) {
+    _flagTimer?.cancel();
+    _clock?.stop();
+    _stopEngine();
+    final winner = side.opposite;
+    _forcedOutcome = DrawRules.hasMatingMaterial(_game.board, winner)
+        ? GameOutcome.win(winner, GameEndReason.timeout)
+        : const GameOutcome.draw(GameEndReason.timeout);
+    state = _snapshot();
+    ref.read(hapticsProvider).alert();
+  }
+
+  // --------------------------------------------------------------- engine
+
+  void _stopEngine() {
+    _engineRequest++;
+    _engine.cancel();
+  }
+
+  Future<void> _maybeComputerMove() async {
+    if (!ref.mounted || !config.vsComputer || _paused || state.isOver || humanControls(state.turn)) return;
+    if (state.thinking) return;
+    final requestId = ++_engineRequest;
+    state = state.copyWith(thinking: true);
+
+    final history = _game.history;
+    final request = EngineRequest(
+      fen: _game.fen,
+      strength: strengthFor(config.difficulty!),
+      history: [_game.startFen, for (var i = 0; i < history.length - 1; i++) history[i].fenAfter],
+      timeBudgetMs: _thinkBudgetMs(),
+      seed: _random.nextInt(1 << 30),
+    );
+
+    EngineMove? reply;
+    try {
+      final results = await Future.wait<Object?>([
+        _engine.bestMove(request),
+        Future<void>.delayed(ref.read(minThinkTimeProvider)),
+      ]);
+      reply = results.first as EngineMove?;
+    } catch (e) {
+      debugPrint('Engine failed: $e');
+    }
+    // The game moved on (restart, pause, timeout, screen closed): drop it.
+    if (!ref.mounted || requestId != _engineRequest || state.isOver || _paused) return;
+
+    final legal = _game.legalMoves;
+    if (legal.isEmpty) return;
+    var move = reply == null ? null : _validated(reply.uci, legal);
+    if (move == null) {
+      debugPrint('Engine move ${reply?.uci} rejected; playing a random legal move');
+      move = legal[_random.nextInt(legal.length)];
+    }
+    state = state.copyWith(thinking: false);
+    _play(move);
+  }
+
+  /// The engine's move if the rules accept it.
+  static ChessMove? _validated(String uci, List<ChessMove> legal) {
+    try {
+      final move = ChessMove.parse(uci);
+      return legal.contains(move) ? move : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Thinking time the clock allows: about 1/30 of the remaining time plus
+  /// most of the increment.
+  int? _thinkBudgetMs() {
+    final clock = _clock;
+    if (clock == null) return null;
+    final left = clock.remaining(_game.turn).inMilliseconds;
+    final budget = left ~/ 30 + clock.increment.inMilliseconds * 3 ~/ 4;
+    return max(100, budget);
   }
 
   void _select(Square? square) => state = state.copyWith(selected: () => square);
 
   GameState _snapshot() {
+    final outcome = _forcedOutcome ?? _game.outcome;
     final grouped = <Square, List<ChessMove>>{};
-    for (final move in _game.legalMoves) {
-      (grouped[move.from] ??= []).add(move);
+    if (outcome == null) {
+      for (final move in _game.legalMoves) {
+        (grouped[move.from] ??= []).add(move);
+      }
     }
     return GameState(
       config: config,
@@ -145,7 +359,8 @@ class GameController extends Notifier<GameState> {
       inCheck: _game.inCheck,
       history: _game.history,
       legalMoves: grouped,
-      outcome: _game.outcome,
+      outcome: outcome,
+      paused: _paused,
     );
   }
 }

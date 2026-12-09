@@ -147,15 +147,20 @@ void main() {
       expect(game.config.difficulty, Difficulty.hard);
       expect(game.config.timeControl, TimeControl.rapid15plus10);
       expect(find.text('Computer (Hard)'), findsOneWidget);
-      expect(find.text('15:00'), findsNWidgets(2));
+      // The computer (White) has already moved and earned its 10 s increment.
+      expect(find.text('15:10'), findsOneWidget);
+      expect(find.text('15:00'), findsOneWidget);
 
       final settings = container.read(settingsProvider);
       expect(settings.lastColor, ColorChoice.black);
       expect(settings.lastDifficulty, Difficulty.hard);
       expect(settings.lastTimeControl, TimeControl.rapid15plus10);
 
-      // Back from the game goes Home (New Game was replaced).
+      // Back from the game goes Home (New Game was replaced), after
+      // confirming: the computer has already moved.
       await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
 

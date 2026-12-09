@@ -31,6 +31,8 @@ class GameState {
     this.outcome,
     this.selected,
     this.promotion,
+    this.thinking = false,
+    this.paused = false,
   });
 
   final GameConfig config;
@@ -51,6 +53,12 @@ class GameState {
   final Square? selected;
 
   final PendingPromotion? promotion;
+
+  /// The computer is choosing its move.
+  final bool thinking;
+
+  /// Clocks are stopped (app in the background; game menu in Phase 4).
+  final bool paused;
 
   bool get isOver => outcome != null;
 
@@ -96,6 +104,8 @@ class GameState {
   GameState copyWith({
     Square? Function()? selected,
     PendingPromotion? Function()? promotion,
+    bool? thinking,
+    bool? paused,
   }) =>
       GameState(
         config: config,
@@ -107,5 +117,7 @@ class GameState {
         outcome: outcome,
         selected: selected == null ? this.selected : selected(),
         promotion: promotion == null ? this.promotion : promotion(),
+        thinking: thinking ?? this.thinking,
+        paused: paused ?? this.paused,
       );
 }

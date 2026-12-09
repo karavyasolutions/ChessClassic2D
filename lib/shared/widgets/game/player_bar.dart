@@ -17,6 +17,7 @@ class PlayerBar extends StatelessWidget {
     this.captured = const [],
     this.materialLead = 0,
     this.clock,
+    this.clockView,
     this.trailing,
   });
 
@@ -35,6 +36,9 @@ class PlayerBar extends StatelessWidget {
 
   /// Remaining time, or `null` for untimed games.
   final Duration? clock;
+
+  /// A live clock widget; takes precedence over [clock].
+  final Widget? clockView;
 
   /// Extra widget at the end (e.g. the pause button on the top bar).
   final Widget? trailing;
@@ -86,7 +90,10 @@ class PlayerBar extends StatelessWidget {
               ],
             ),
           ),
-          if (clock != null) ClockDisplay(remaining: clock!, active: active),
+          if (clockView != null)
+            clockView!
+          else if (clock != null)
+            ClockDisplay(remaining: clock!, active: active),
           ?trailing,
         ],
       ),

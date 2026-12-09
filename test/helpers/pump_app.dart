@@ -1,4 +1,7 @@
 import 'package:chess_game/app.dart';
+import 'package:chess_game/chess/engine/chess_engine.dart';
+import 'package:chess_game/chess/rules/bishop_rules.dart';
+import 'package:chess_game/features/game/controller/game_controller.dart';
 import 'package:chess_game/features/settings/providers/settings_providers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +16,40 @@ abstract final class TestScreens {
   static const all = {'small phone': smallPhone, 'phone': phone, 'tablet': tablet};
 }
 
+/// Game clocks in widget tests read this instead of real time, so clock
+/// values are exact. Advance [now] to make time pass.
+class TestTime {
+  Duration now = Duration.zero;
+  Duration call() => now;
+}
+
+final testTime = TestTime();
+
+/// Instant, deterministic stand-in for the real engine (which runs in a
+/// background isolate that fake test time can't drive). Plays the first
+/// legal move, or the move given in [script] for a position.
+class FakeEngine implements ChessEngine {
+  final Map<String, String> script = {};
+  int requests = 0;
+  int cancels = 0;
+
+  @override
+  Future<EngineMove?> bestMove(EngineRequest request) async {
+    requests++;
+    final legal = const BishopRules().newGame(fen: request.fen).legalMoves;
+    if (legal.isEmpty) return null;
+    final placement = request.fen.split(' ').first;
+    final uci = script[placement] ?? legal.first.uci;
+    return EngineMove(uci: uci, scoreCp: 0, depth: 1, nodes: 1);
+  }
+
+  @override
+  void cancel() => cancels++;
+
+  @override
+  void dispose() {}
+}
+
 /// Boots the full app (router, theme, providers) with mocked storage and
 /// waits past the splash screen.
 Future<ProviderContainer> pumpChessApp(
@@ -20,17 +57,24 @@ Future<ProviderContainer> pumpChessApp(
   Map<String, Object> prefs = const {'app.seenTutorial': true},
   Size size = TestScreens.phone,
   bool skipSplash = true,
+  FakeEngine? engine,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
+  testTime.now = Duration.zero;
   SharedPreferences.setMockInitialValues(prefs);
   final sharedPrefs = await SharedPreferences.getInstance();
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(sharedPrefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(sharedPrefs),
+        chessEngineProvider.overrideWithValue(engine ?? FakeEngine()),
+        clockTimeSourceProvider.overrideWithValue(testTime.call),
+        minThinkTimeProvider.overrideWithValue(const Duration(milliseconds: 50)),
+      ],
       child: const ChessApp(),
     ),
   );

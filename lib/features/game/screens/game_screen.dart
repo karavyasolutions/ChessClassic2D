@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_dialogs.dart';
 import '../../../shared/widgets/board/chess_board.dart';
+import '../../../shared/widgets/game/live_clock.dart';
 import '../../../shared/widgets/game/player_bar.dart';
 import '../../../shared/widgets/game/promotion_picker.dart';
 import '../../../shared/widgets/game/status_banner.dart';
@@ -42,6 +43,24 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   /// Side shown at the bottom. Follows the side to move when two players
   /// chose "Rotate board after each move".
   late Side _orientation = config.humanSide;
+
+  /// Pauses clocks and the computer while the app is in the background.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => ref.read(gameControllerProvider(config).notifier).pause(),
+      onShow: () => ref.read(gameControllerProvider(config).notifier).resume(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,6 +176,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   Widget _playerBar(GameState game, Side side, {Widget? trailing}) {
+    final clock = ref.read(gameControllerProvider(config).notifier).clock;
     return PlayerBar(
       name: _nameOf(side),
       side: side,
@@ -164,7 +184,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       active: !game.isOver && game.turn == side,
       captured: game.capturedBy(side),
       materialLead: game.materialLead(side),
-      clock: config.timeControl.initial, // Running clocks: Phase 3.
+      clockView: clock == null ? null : LiveClock(clock: clock, side: side),
       trailing: trailing,
     );
   }
@@ -180,17 +200,24 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       return switch (outcome.reason) {
         GameEndReason.checkmate => 'CHECKMATE!',
         GameEndReason.stalemate => 'STALEMATE',
+        GameEndReason.timeout => 'TIME OUT',
         _ => 'DRAW',
       };
     }
     if (game.promotion != null) return 'Pawn promotion';
-    if (game.inCheck) return 'CHECK!';
-    if (config.vsComputer && game.turn == config.humanSide) return 'Your move';
+    if (game.inCheck && humanToMove(game)) return 'CHECK!';
+    if (game.thinking || (config.vsComputer && game.turn != config.humanSide)) {
+      return 'Computer is thinking…';
+    }
+    if (config.vsComputer) return 'Your move';
     return '${game.turn.label} to move';
   }
 
+  bool humanToMove(GameState game) => !config.vsComputer || game.turn == config.humanSide;
+
   StatusKind _statusKind(GameState game) {
     if (game.isOver || game.promotion != null) return StatusKind.info;
+    if (!humanToMove(game)) return StatusKind.waiting;
     if (game.inCheck) return StatusKind.check;
     return StatusKind.turn;
   }
@@ -287,8 +314,6 @@ class _MessageLine extends StatelessWidget {
       GameOutcome(:final winner?, :final reason) => ('${reason.label} · ${winner.label} wins', AppColors.gold),
       GameOutcome(:final reason) => ('${reason.label} · Draw', AppColors.gold),
       null when game.inCheck => ('${game.turn.label} king is in check', AppColors.red),
-      null when game.config.vsComputer =>
-        ('Computer opponent arrives in Phase 3: move both sides for now', AppColors.textSecondary),
       null => ('', AppColors.textSecondary),
     };
     return SizedBox(

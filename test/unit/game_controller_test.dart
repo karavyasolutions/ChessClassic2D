@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:chess_game/chess/engine/chess_engine.dart';
 import 'package:chess_game/chess/models/game_outcome.dart';
 import 'package:chess_game/chess/models/piece.dart';
 import 'package:chess_game/chess/models/square.dart';
@@ -12,12 +15,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late ProviderContainer container;
+  late _ControlledEngine engine;
+  var now = Duration.zero;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({'settings.vibration': false});
     final prefs = await SharedPreferences.getInstance();
+    engine = _ControlledEngine();
+    now = Duration.zero;
     container = ProviderContainer(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        chessEngineProvider.overrideWithValue(engine),
+        clockTimeSourceProvider.overrideWithValue(() => now),
+        minThinkTimeProvider.overrideWithValue(Duration.zero),
+      ],
     );
     addTearDown(container.dispose);
   });
@@ -178,4 +190,168 @@ void main() {
     expect(sub.read().outcome, isNull);
     expect(sub.read().history, isEmpty);
   });
+
+  group('against the computer', () {
+    GameConfig computer({Side human = Side.white, TimeControl time = TimeControl.none}) =>
+        GameConfig(mode: GameMode.computer, difficulty: Difficulty.medium, timeControl: time, humanSide: human);
+
+    test('asks the engine after the human moves and plays its validated reply', () async {
+      final (c, sub) = open(computer());
+      c.tapSquare(sq('e2'));
+      c.tapSquare(sq('e4'));
+      await pumpEventQueue();
+      expect(sub.read().thinking, isTrue);
+      expect(engine.pending.single.request.fen, contains(' b '));
+      expect(engine.pending.single.request.strength, EngineStrength.medium);
+      expect(engine.pending.single.request.history, hasLength(1), reason: 'start position');
+
+      engine.reply('e7e5');
+      await pumpEventQueue();
+      expect(sub.read().thinking, isFalse);
+      expect(sub.read().board[sq('e5')]?.kind, PieceKind.pawn);
+      expect(sub.read().turn, Side.white);
+    });
+
+    test("the human can't move while the computer is to move", () async {
+      final (c, sub) = open(computer(human: Side.black));
+      await pumpEventQueue();
+      expect(engine.pending, hasLength(1), reason: 'computer (White) opens');
+      c.tapSquare(sq('e2'));
+      expect(sub.read().selected, isNull);
+      expect(c.startDrag(sq('e7')), isFalse, reason: 'not your turn yet');
+    });
+
+    test('a reply that arrives after a restart is ignored', () async {
+      final (c, sub) = open(computer(human: Side.black));
+      await pumpEventQueue();
+      final stale = engine.pending.single;
+      c.restart();
+      await pumpEventQueue();
+      stale.complete('e2e4');
+      await pumpEventQueue();
+      expect(sub.read().history, isEmpty, reason: 'old search result dropped');
+    });
+
+    test('pause cancels the search; resume starts a new one', () async {
+      final (c, sub) = open(computer(human: Side.black));
+      await pumpEventQueue();
+      c.pause();
+      expect(engine.cancels, greaterThan(0));
+      expect(sub.read().paused, isTrue);
+      final before = engine.requests;
+      c.resume();
+      await pumpEventQueue();
+      expect(engine.requests, before + 1);
+      engine.reply('d2d4');
+      await pumpEventQueue();
+      expect(sub.read().board[sq('d4')]?.kind, PieceKind.pawn);
+    });
+
+    test('an engine failure still produces a legal move', () async {
+      final (c, sub) = open(computer(human: Side.black));
+      await pumpEventQueue();
+      engine.pending.single.fail();
+      await pumpEventQueue();
+      expect(sub.read().history, hasLength(1));
+      expect(sub.read().turn, Side.black);
+    });
+
+    test('time budget follows the clock', () async {
+      open(computer(human: Side.black, time: TimeControl.blitz3plus2));
+      await pumpEventQueue();
+      // 180 s / 30 + 3/4 of 2 s = 7.5 s.
+      expect(engine.pending.single.request.timeBudgetMs, 7500);
+    });
+  });
+
+  group('clock', () {
+    GameConfig timed({String? fen}) =>
+        GameConfig(mode: GameMode.twoPlayers, timeControl: TimeControl.blitz3plus2, startFen: fen);
+
+    test('starts with the game and switches on each move', () {
+      final (c, _) = open(timed());
+      expect(c.clock!.runningSide, Side.white);
+      now += const Duration(seconds: 4);
+      c.tapSquare(sq('e2'));
+      c.tapSquare(sq('e4'));
+      expect(c.clock!.runningSide, Side.black);
+      expect(c.clock!.remaining(Side.white), const Duration(minutes: 2, seconds: 58));
+    });
+
+    test('a move after the flag fell loses on time', () {
+      final (c, sub) = open(timed());
+      now += const Duration(minutes: 3, seconds: 1);
+      c.tapSquare(sq('e2'));
+      c.tapSquare(sq('e4'));
+      expect(sub.read().outcome, const GameOutcome.win(Side.black, GameEndReason.timeout));
+      expect(sub.read().board[sq('e2')]?.kind, PieceKind.pawn, reason: 'move not played');
+    });
+
+    test("timeout is a draw if the opponent couldn't ever mate", () {
+      // Black has a lone king: White losing on time is a draw.
+      final (c, sub) = open(timed(fen: '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1'));
+      now += const Duration(minutes: 4);
+      c.tapSquare(sq('e2'));
+      c.tapSquare(sq('e3'));
+      expect(sub.read().outcome, const GameOutcome.draw(GameEndReason.timeout));
+    });
+
+    test('clock stops when the game ends', () {
+      final (c, _) = open(timed());
+      for (final (from, to) in [('f2', 'f3'), ('e7', 'e5'), ('g2', 'g4'), ('d8', 'h4')]) {
+        c.tapSquare(sq(from));
+        c.tapSquare(sq(to));
+      }
+      expect(c.clock!.isRunning, isFalse);
+    });
+
+    test('untimed games have no clock', () {
+      final (c, _) = open(config());
+      expect(c.clock, isNull);
+    });
+  });
+}
+
+/// Engine whose replies the test releases by hand.
+class _ControlledEngine implements ChessEngine {
+  final List<_Pending> pending = [];
+  int requests = 0;
+  int cancels = 0;
+
+  @override
+  Future<EngineMove?> bestMove(EngineRequest request) {
+    requests++;
+    final p = _Pending(request);
+    pending.add(p);
+    return p.completer.future;
+  }
+
+  void reply(String uci) => pending.removeLast().complete(uci);
+
+  @override
+  void cancel() {
+    cancels++;
+    for (final p in pending) {
+      if (!p.completer.isCompleted) p.completer.complete(null);
+    }
+    pending.clear();
+  }
+
+  @override
+  void dispose() {}
+}
+
+class _Pending {
+  _Pending(this.request);
+
+  final EngineRequest request;
+  final Completer<EngineMove?> completer = Completer();
+
+  void complete(String uci) {
+    if (!completer.isCompleted) {
+      completer.complete(EngineMove(uci: uci, scoreCp: 0, depth: 1, nodes: 1));
+    }
+  }
+
+  void fail() => completer.completeError(StateError('engine crashed'));
 }
