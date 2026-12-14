@@ -41,7 +41,7 @@ class GameMenu extends ConsumerWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: ColoredBox(
-          color: const Color(0xB30C0A1D),
+          color: const Color(0xB3241108),
           child: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -54,7 +54,6 @@ class GameMenu extends ConsumerWidget {
                       color: AppColors.surfaceSolid.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(color: AppColors.outline),
-                      boxShadow: const [BoxShadow(color: Color(0x668B5CF6), blurRadius: 40)],
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

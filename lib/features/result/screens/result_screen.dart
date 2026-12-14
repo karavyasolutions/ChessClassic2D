@@ -60,7 +60,6 @@ class ResultScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   gradient: badgeGradient(result.tone),
                   shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: titleColor(result.tone).withValues(alpha: 0.45), blurRadius: 28)],
                 ),
                 child: Icon(badgeIcon(result.tone), color: AppColors.textPrimary, size: 38),
               ),

@@ -12,6 +12,7 @@ abstract final class Routes {
   static const tutorial = '/welcome';
   static const settings = '/settings';
   static const privacyPolicy = '/settings/privacy';
+  static const rewards = '/settings/rewards';
 
   static String newGameFor(String mode) => '$newGame?mode=$mode';
 }

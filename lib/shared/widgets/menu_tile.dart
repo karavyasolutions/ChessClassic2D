@@ -17,6 +17,8 @@ class MenuTile extends ConsumerStatefulWidget {
     this.gradient,
     this.glow = AppColors.violet,
     this.large = false,
+    this.surfaceColor,
+    this.accentColor,
   });
 
   final String title;
@@ -28,6 +30,8 @@ class MenuTile extends ConsumerStatefulWidget {
 
   /// Wide hero card with the icon on the right.
   final bool large;
+  final Color? surfaceColor;
+  final Color? accentColor;
 
   @override
   ConsumerState<MenuTile> createState() => _MenuTileState();
@@ -48,10 +52,10 @@ class _MenuTileState extends ConsumerState<MenuTile> {
       width: widget.large ? 52 : 40,
       height: widget.large ? 52 : 40,
       decoration: BoxDecoration(
-        color: glass ? AppColors.surfaceStrong : const Color(0x33FFFFFF),
+        color: widget.surfaceColor?.withValues(alpha: .9) ?? AppColors.surfaceStrong,
         borderRadius: BorderRadius.circular(widget.large ? 16 : 13),
       ),
-      child: Icon(widget.icon, color: AppColors.textPrimary, size: widget.large ? 28 : 22),
+      child: Icon(widget.icon, color: widget.accentColor ?? AppColors.textPrimary, size: widget.large ? 28 : 22),
     );
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,7 +72,7 @@ class _MenuTileState extends ConsumerState<MenuTile> {
             widget.subtitle!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.caption.copyWith(color: glass ? AppColors.textSecondary : const Color(0xE6FFFFFF)),
+            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
           ),
       ],
     );
@@ -91,12 +95,10 @@ class _MenuTileState extends ConsumerState<MenuTile> {
             padding: EdgeInsets.all(widget.large ? 18 : 14),
             decoration: BoxDecoration(
               gradient: widget.gradient,
-              color: glass ? AppColors.surface : null,
+              color: widget.surfaceColor ?? (glass ? AppColors.surface : null),
               borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-              border: glass ? Border.all(color: AppColors.outline) : null,
-              boxShadow: glass || _pressed
-                  ? null
-                  : [BoxShadow(color: widget.glow.withValues(alpha: 0.4), blurRadius: 24, offset: const Offset(0, 8))],
+              border: Border.all(color: widget.accentColor?.withValues(alpha: .3) ?? AppColors.outline),
+              boxShadow: null,
             ),
             child: widget.large
                 ? Row(children: [Expanded(child: texts), const SizedBox(width: AppSpacing.md), iconBubble])

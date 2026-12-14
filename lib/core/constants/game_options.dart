@@ -10,28 +10,20 @@ enum GameMode {
   final String label;
 }
 
-/// Computer strength and the help each level allows (PDF §4 + agreed rules).
+/// Computer strength. Hints are available at every level and cost coins
+/// (see RewardNotifier.hintCost); there is no per-level or per-game limit.
 enum Difficulty {
-  beginner('Beginner', hintLimit: null, forcesLegalMoves: true),
-  easy('Easy', hintLimit: null, forcesLegalMoves: false),
-  medium('Medium', hintLimit: 3, forcesLegalMoves: false),
-  hard('Hard', hintLimit: 0, forcesLegalMoves: false);
+  beginner('Beginner', forcesLegalMoves: true),
+  easy('Easy', forcesLegalMoves: false),
+  medium('Medium', forcesLegalMoves: false),
+  hard('Hard', forcesLegalMoves: false);
 
-  const Difficulty(
-    this.label, {
-    required this.hintLimit,
-    required this.forcesLegalMoves,
-  });
+  const Difficulty(this.label, {required this.forcesLegalMoves});
 
   final String label;
 
-  /// Hints per game. `null` = unlimited, `0` = none.
-  final int? hintLimit;
-
   /// Beginner always shows legal-move dots regardless of the setting.
   final bool forcesLegalMoves;
-
-  bool get allowsHints => hintLimit != 0;
 }
 
 enum ColorChoice {

@@ -95,12 +95,12 @@ abstract final class AppTheme {
   static ThemeData get dark {
     const scheme = ColorScheme.dark(
       primary: AppColors.pink,
-      onPrimary: AppColors.textPrimary,
+      onPrimary: AppColors.onBright,
       secondary: AppColors.cyan,
       onSecondary: AppColors.onBright,
       tertiary: AppColors.lime,
       error: AppColors.red,
-      onError: AppColors.textPrimary,
+      onError: AppColors.onBright,
       surface: AppColors.surfaceSolid,
       onSurface: AppColors.textPrimary,
       outline: AppColors.outline,
@@ -121,7 +121,7 @@ abstract final class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surfaceSolid,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: AppColors.outline),
         ),
         titleTextStyle: AppTextStyles.screenTitle.copyWith(fontSize: 21),
@@ -144,7 +144,7 @@ abstract final class AppTheme {
           (s) => s.contains(WidgetState.selected) ? AppColors.onBright : AppColors.textSecondary,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? AppColors.lime : AppColors.surface,
+          (s) => s.contains(WidgetState.selected) ? AppColors.lime : AppColors.surfaceStrong,
         ),
         trackOutlineColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? AppColors.lime : AppColors.outline,
@@ -160,4 +160,7 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  /// Kept as an alias for callers that still use the light theme name.
+  static ThemeData get light => dark;
 }

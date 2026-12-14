@@ -7,14 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Difficulty help rules (agreed spec)', () {
-    test('hints: unlimited Beginner/Easy, 3 on Medium, none on Hard', () {
-      expect(Difficulty.beginner.hintLimit, isNull);
-      expect(Difficulty.easy.hintLimit, isNull);
-      expect(Difficulty.medium.hintLimit, 3);
-      expect(Difficulty.hard.hintLimit, 0);
-      expect(Difficulty.hard.allowsHints, isFalse);
-    });
-
     test('only Beginner forces legal-move dots', () {
       expect(Difficulty.values.where((d) => d.forcesLegalMoves), [Difficulty.beginner]);
     });

@@ -46,7 +46,6 @@ class GameState {
     this.paused = false,
     this.hint,
     this.hintLoading = false,
-    this.hintsUsed = 0,
     this.drawOfferPending = false,
     this.drawOfferBlockedUntil = 0,
   });
@@ -82,8 +81,6 @@ class GameState {
   /// The engine is working out a hint.
   final bool hintLoading;
 
-  final int hintsUsed;
-
   /// The computer is deciding whether to accept a draw offer.
   final bool drawOfferPending;
 
@@ -96,22 +93,14 @@ class GameState {
   /// A human may move the side to move (not the computer's turn).
   bool get humanToMove => !config.vsComputer || turn == config.humanSide;
 
-  /// Hints allowed per game: `null` = unlimited, `0` = none. Two-player
-  /// games have no hints.
-  int? get hintLimit => config.vsComputer ? config.difficulty!.hintLimit : 0;
-
-  bool get hintsAllowed => hintLimit != 0;
-
-  /// Hints still available; `null` = unlimited.
-  int? get hintsLeft {
-    final limit = hintLimit;
-    return limit == null ? null : (limit - hintsUsed).clamp(0, limit);
-  }
+  /// Hints (paid with coins) exist in every game against the computer, at
+  /// any difficulty; two-player games have none.
+  bool get hintsAllowed => config.vsComputer;
 
   bool get _canAct => !isOver && !paused && promotion == null && !drawOfferPending;
 
   bool get canRequestHint =>
-      _canAct && hintsAllowed && hintsLeft != 0 && humanToMove && !hintLoading && hint == null;
+      _canAct && hintsAllowed && humanToMove && !hintLoading && hint == null;
 
   bool get canOfferDraw => _canAct && humanToMove && history.length >= drawOfferBlockedUntil;
 
@@ -163,7 +152,6 @@ class GameState {
     bool? paused,
     HintSuggestion? Function()? hint,
     bool? hintLoading,
-    int? hintsUsed,
     bool? drawOfferPending,
     int? drawOfferBlockedUntil,
   }) =>
@@ -181,7 +169,6 @@ class GameState {
         paused: paused ?? this.paused,
         hint: hint == null ? this.hint : hint(),
         hintLoading: hintLoading ?? this.hintLoading,
-        hintsUsed: hintsUsed ?? this.hintsUsed,
         drawOfferPending: drawOfferPending ?? this.drawOfferPending,
         drawOfferBlockedUntil: drawOfferBlockedUntil ?? this.drawOfferBlockedUntil,
       );

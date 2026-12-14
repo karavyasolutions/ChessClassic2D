@@ -20,14 +20,18 @@ class SettingsScreen extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
 
-    Widget toggle(String label, bool value, AppSettings Function(AppSettings, bool) apply, {String? hint}) =>
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(label, style: AppTextStyles.sectionLabel),
-          subtitle: hint == null ? null : Text(hint, style: AppTextStyles.caption),
-          value: value,
-          onChanged: (v) => notifier.update((current) => apply(current, v)),
-        );
+    Widget toggle(
+      String label,
+      bool value,
+      AppSettings Function(AppSettings, bool) apply, {
+      String? hint,
+    }) => SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(label, style: AppTextStyles.sectionLabel),
+      subtitle: hint == null ? null : Text(hint, style: AppTextStyles.caption),
+      value: value,
+      onChanged: (v) => notifier.update((current) => apply(current, v)),
+    );
 
     return AppScreen(
       title: 'Settings',
@@ -36,20 +40,24 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           const Text('BOARD THEME', style: AppTextStyles.overline),
           const SizedBox(height: AppSpacing.sm),
-          // Four per row; every row is full, so tiles stay the same size.
-          for (var row = 0; row < BoardTheme.all.length; row += 4) ...[
+          // Three per row keeps the available board styles easy to compare.
+          for (var row = 0; row < BoardTheme.all.length; row += 3) ...[
             if (row > 0) const SizedBox(height: AppSpacing.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var i = row; i < row + 4; i++) ...[
+                for (var i = row; i < row + 3; i++) ...[
                   if (i > row) const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: i < BoardTheme.all.length
                         ? _ThemeSwatch(
                             theme: BoardTheme.all[i],
-                            selected: s.boardThemeId == BoardTheme.all[i].id,
-                            onTap: () => notifier.update((c) => c.copyWith(boardThemeId: BoardTheme.all[i].id)),
+                            selected: s.boardTheme.id == BoardTheme.all[i].id,
+                            onTap: () => notifier.update(
+                              (c) => c.copyWith(
+                                boardThemeId: BoardTheme.all[i].id,
+                              ),
+                            ),
                           )
                         : const SizedBox.shrink(),
                   ),
@@ -59,14 +67,22 @@ class SettingsScreen extends ConsumerWidget {
           ],
           const SizedBox(height: AppSpacing.md),
           toggle('Sound', s.soundOn, (c, v) => c.copyWith(soundOn: v)),
-          toggle('Vibration', s.vibrationOn, (c, v) => c.copyWith(vibrationOn: v)),
+          toggle(
+            'Vibration',
+            s.vibrationOn,
+            (c, v) => c.copyWith(vibrationOn: v),
+          ),
           toggle(
             'Show legal moves',
             s.showLegalMoves,
             (c, v) => c.copyWith(showLegalMoves: v),
             hint: 'Always on in Beginner games',
           ),
-          toggle('Confirm resign', s.confirmResign, (c, v) => c.copyWith(confirmResign: v)),
+          toggle(
+            'Confirm resign',
+            s.confirmResign,
+            (c, v) => c.copyWith(confirmResign: v),
+          ),
           toggle(
             'Board coordinates',
             s.showCoordinates,
@@ -74,6 +90,13 @@ class SettingsScreen extends ConsumerWidget {
             hint: 'Show a–h and 1–8 on the board',
           ),
           const SizedBox(height: AppSpacing.xl),
+          PillButton(
+            label: 'My Rewards',
+            icon: Icons.monetization_on_rounded,
+            tone: ButtonTone.primary,
+            onPressed: () => context.push(Routes.rewards),
+          ),
+          const SizedBox(height: AppSpacing.md),
           PillButton(
             label: 'Privacy Policy',
             icon: Icons.shield_outlined,
@@ -84,7 +107,8 @@ class SettingsScreen extends ConsumerWidget {
           PillButton(
             label: 'Back',
             tone: ButtonTone.secondary,
-            onPressed: () => context.canPop() ? context.pop() : context.go(Routes.home),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go(Routes.home),
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
@@ -96,7 +120,11 @@ class SettingsScreen extends ConsumerWidget {
 /// A 2×2 preview of a board theme (the real texture for textured boards);
 /// tapping it selects the theme.
 class _ThemeSwatch extends StatelessWidget {
-  const _ThemeSwatch({required this.theme, required this.selected, required this.onTap});
+  const _ThemeSwatch({
+    required this.theme,
+    required this.selected,
+    required this.onTap,
+  });
 
   final BoardTheme theme;
   final bool selected;
@@ -120,8 +148,10 @@ class _ThemeSwatch extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? AppColors.surfaceStrong : AppColors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? AppColors.lime : AppColors.outline, width: selected ? 2 : 1),
-            boxShadow: selected ? [BoxShadow(color: theme.glow.withValues(alpha: 0.4), blurRadius: 16)] : null,
+            border: Border.all(
+              color: selected ? AppColors.lime : AppColors.outline,
+              width: selected ? 2 : 1,
+            ),
           ),
           child: ExcludeSemantics(
             child: Column(
@@ -133,8 +163,22 @@ class _ThemeSwatch extends StatelessWidget {
                     child: theme.texture == null
                         ? Column(
                             children: [
-                              Expanded(child: Row(children: [square(theme.lightSquare), square(theme.darkSquare)])),
-                              Expanded(child: Row(children: [square(theme.darkSquare), square(theme.lightSquare)])),
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    square(theme.lightSquare),
+                                    square(theme.darkSquare),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    square(theme.darkSquare),
+                                    square(theme.lightSquare),
+                                  ],
+                                ),
+                              ),
                             ],
                           )
                         // The top-left 2×2 squares of the board image (a8 light).
@@ -159,7 +203,11 @@ class _ThemeSwatch extends StatelessWidget {
                 // Long names shrink a little rather than being cut off.
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(theme.name, maxLines: 1, style: AppTextStyles.caption.copyWith(fontSize: 12)),
+                  child: Text(
+                    theme.name,
+                    maxLines: 1,
+                    style: AppTextStyles.caption.copyWith(fontSize: 12),
+                  ),
                 ),
               ],
             ),

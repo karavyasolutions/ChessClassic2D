@@ -1,11 +1,11 @@
 {
-    "name": "Chess",
-    "short_name": "Chess",
+    "name": "Chess Classic 2D",
+    "short_name": "Chess Classic 2D",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#151137",
-    "theme_color": "#151137",
-    "description": "A new Flutter project.",
+    "background_color": "#2B160C",
+    "theme_color": "#2B160C",
+    "description": "Chess Classic 2D — play the computer or a friend.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

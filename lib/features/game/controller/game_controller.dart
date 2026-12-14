@@ -85,7 +85,6 @@ class GameController extends Notifier<GameState> {
 
   HintSuggestion? _hint;
   bool _hintLoading = false;
-  int _hintsUsed = 0;
   bool _drawOfferPending = false;
   int _drawOfferBlockedUntil = 0;
 
@@ -159,10 +158,14 @@ class GameController extends Notifier<GameState> {
     if (!_attemptMove(from, to)) _select(from);
   }
 
-  /// Asks the engine for a good move for the player and shows it on the
-  /// board. Counts against the level's hint limit once it is shown.
-  Future<void> requestHint() async {
-    if (!state.canRequestHint) return;
+  /// Calculates a legal hint and applies it after [beforeApply] accepts the
+  /// associated purchase. [onAborted] rolls back that purchase if a move
+  /// cancels the hint while the balance update is pending.
+  Future<bool> requestHint({
+    Future<bool> Function()? beforeApply,
+    Future<void> Function()? onAborted,
+  }) async {
+    if (!state.canRequestHint) return false;
     final requestId = ++_engineRequest;
     _hintLoading = true;
     state = state.copyWith(hintLoading: true);
@@ -174,18 +177,36 @@ class GameController extends Notifier<GameState> {
       debugPrint('Hint failed: $e');
     }
     // A move, pause or the end of the game cancelled the hint.
-    if (!ref.mounted || requestId != _engineRequest) return;
+    if (!ref.mounted || requestId != _engineRequest) return false;
     _hintLoading = false;
 
     final move = reply == null ? null : _validated(reply.uci, _game.legalMoves);
     final san = move == null ? null : _game.sanOf(move);
     if (move == null || san == null) {
       state = state.copyWith(hintLoading: false);
-      return;
+      return false;
+    }
+    bool applied;
+    try {
+      applied = beforeApply == null || await beforeApply();
+    } catch (error) {
+      debugPrint('Failed to apply hint purchase: $error');
+      if (ref.mounted && requestId == _engineRequest) state = state.copyWith(hintLoading: false);
+      return false;
+    }
+    if (!applied) {
+      if (ref.mounted && requestId == _engineRequest) state = state.copyWith(hintLoading: false);
+      return false;
+    }
+    // A move/end may cancel the request while the balance write is pending.
+    // Restore the charge so no coins are lost without displaying a hint.
+    if (!ref.mounted || requestId != _engineRequest || state.isOver) {
+      await onAborted?.call();
+      return false;
     }
     _hint = HintSuggestion(move, san);
-    _hintsUsed++;
-    state = state.copyWith(hint: () => _hint, hintLoading: false, hintsUsed: _hintsUsed);
+    state = state.copyWith(hint: () => _hint, hintLoading: false);
+    return true;
   }
 
   /// The player gives up. Against the computer the player resigns; in a
@@ -285,7 +306,6 @@ class GameController extends Notifier<GameState> {
     _pauses.clear();
     _hint = null;
     _hintLoading = false;
-    _hintsUsed = 0;
     _drawOfferPending = false;
     _drawOfferBlockedUntil = 0;
     final now = ref.read(clockTimeSourceProvider);
@@ -521,7 +541,6 @@ class GameController extends Notifier<GameState> {
       paused: _paused,
       hint: _hint,
       hintLoading: _hintLoading,
-      hintsUsed: _hintsUsed,
       drawOfferPending: _drawOfferPending,
       drawOfferBlockedUntil: _drawOfferBlockedUntil,
     );

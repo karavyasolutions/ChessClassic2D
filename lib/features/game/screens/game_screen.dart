@@ -8,6 +8,7 @@ import '../../../core/constants/game_options.dart';
 import '../../../core/navigation/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/services/ads_service.dart';
 import '../../../shared/widgets/app_dialogs.dart';
 import '../../../shared/widgets/board/chess_board.dart';
 import '../../../shared/widgets/game/live_clock.dart';
@@ -15,8 +16,10 @@ import '../../../shared/widgets/game/player_bar.dart';
 import '../../../shared/widgets/game/promotion_picker.dart';
 import '../../../shared/widgets/game/status_banner.dart';
 import '../../../shared/widgets/pill_button.dart';
+import '../../../shared/widgets/ad_banner.dart';
 import '../../../shared/widgets/aurora_background.dart';
 import '../../result/game_result.dart';
+import '../../rewards/providers/reward_providers.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../controller/game_controller.dart';
 import '../controller/game_state.dart';
@@ -86,7 +89,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       if (before == null && outcome != null) _showResult(outcome);
     });
 
-    final showLegalMoves = settings.showLegalMoves || (config.difficulty?.forcesLegalMoves ?? false);
+    final showLegalMoves =
+        settings.showLegalMoves ||
+        (config.difficulty?.forcesLegalMoves ?? false);
     final bottomSide = _orientation;
     final topSide = bottomSide.opposite;
     final lastMove = game.lastMove;
@@ -100,6 +105,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         if (!didPop) _onBack();
       },
       child: Scaffold(
+        bottomNavigationBar: const AdBanner(),
         body: AuroraBackground(
           child: SafeArea(
             child: Center(
@@ -107,7 +113,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 // Tablets: keep the board and bars together in the centre.
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
                   child: Column(
                     children: [
                       // Bars, status, board and controls stay together as one
@@ -127,7 +135,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                   onPressed: game.isOver ? null : _openMenu,
                                 ),
                               ),
-                              StatusBanner(text: _statusText(game), kind: _statusKind(game)),
+                              StatusBanner(
+                                text: _statusText(game),
+                                kind: _statusKind(game),
+                              ),
                               const SizedBox(height: AppSpacing.sm),
                               Flexible(
                                 child: AspectRatio(
@@ -144,7 +155,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                       check: game.checkSquare,
                                       hintFrom: game.hint?.move.from,
                                       hintTo: game.hint?.move.to,
-                                      legalTargets: showLegalMoves && promotion == null ? game.targets : const {},
+                                      legalTargets:
+                                          showLegalMoves && promotion == null
+                                          ? game.targets
+                                          : const {},
                                     ),
                                     moveAnimation: lastMove == null
                                         ? null
@@ -154,8 +168,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                             captured: lastMove.captured,
                                             capturedOn: lastMove.capturedOn,
                                           ),
-                                    onSquareTap: (square) =>
-                                        promotion != null ? controller.cancelPromotion() : controller.tapSquare(square),
+                                    onSquareTap: (square) => promotion != null
+                                        ? controller.cancelPromotion()
+                                        : controller.tapSquare(square),
                                     onDragStart: controller.startDrag,
                                     onDrop: controller.drop,
                                   ),
@@ -178,7 +193,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                                         key: const ValueKey('controls'),
                                         game: game,
                                         onDraw: _offerDraw,
-                                        onHint: controller.requestHint,
+                                        onHint: _requestPaidHint,
                                         onResign: _resign,
                                       ),
                               ),
@@ -215,7 +230,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   String _nameOf(Side side) {
     if (!config.vsComputer) return side.label;
-    return side == config.humanSide ? 'You' : 'Computer (${config.difficulty!.label})';
+    return side == config.humanSide
+        ? 'You'
+        : 'Computer (${config.difficulty!.label})';
   }
 
   String _statusText(GameState game) {
@@ -240,10 +257,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     return '${game.turn.label} to move';
   }
 
-  bool humanToMove(GameState game) => !config.vsComputer || game.turn == config.humanSide;
+  bool humanToMove(GameState game) =>
+      !config.vsComputer || game.turn == config.humanSide;
 
   StatusKind _statusKind(GameState game) {
-    if (game.isOver || game.promotion != null || game.drawOfferPending) return StatusKind.info;
+    if (game.isOver || game.promotion != null || game.drawOfferPending) {
+      return StatusKind.info;
+    }
     if (!humanToMove(game)) return StatusKind.waiting;
     if (game.inCheck) return StatusKind.check;
     return StatusKind.turn;
@@ -272,9 +292,214 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
     await Future<void>.delayed(GameScreen.resultDelay);
     if (!mounted) return;
-    // Close a dialog that may still be open (e.g. a draw offer).
-    Navigator.of(context).popUntil((route) => route is! PopupRoute);
-    context.go(Routes.result, extra: result);
+    await AdsService.instance.showInterstitial(
+      onComplete: () {
+        if (!mounted) return;
+        // Close a dialog that may still be open (e.g. a draw offer).
+        Navigator.of(context).popUntil((route) => route is! PopupRoute);
+        context.go(Routes.result, extra: result);
+      },
+    );
+  }
+
+  Future<void> _requestPaidHint() async {
+    if (!mounted) return;
+    final balance = ref.read(rewardBalanceProvider);
+    if (balance < RewardNotifier.hintCost) {
+      final watchAd = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Not enough coins?', textAlign: TextAlign.center),
+          content: Text(
+            balance == BigInt.zero
+                ? "You don't have enough coins to get a hint."
+                : 'You need 10 coins to get a hint. Watch an ad to earn more coins.',
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PillButton(
+                  label: 'Watch Ad & Earn 10 Coins',
+                  icon: Icons.play_circle_outline_rounded,
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                PillButton(
+                  label: 'Cancel',
+                  tone: ButtonTone.neutral,
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      if (watchAd == true && mounted) await _watchRewardedAd();
+      return;
+    }
+
+    var claiming = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Get a Hint?', textAlign: TextAlign.center),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Use 10 coins to unlock a hint for this chess game.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _coinBalanceRow('Current Balance', balance),
+              _coinBalanceRow('Hint Cost', RewardNotifier.hintCost),
+              _coinBalanceRow(
+                'Remaining Balance',
+                balance - RewardNotifier.hintCost,
+              ),
+              if (claiming) ...[
+                const SizedBox(height: AppSpacing.md),
+                const CircularProgressIndicator(),
+                const SizedBox(height: AppSpacing.xs),
+                const Text('Finding a hint…', style: AppTextStyles.caption),
+              ],
+            ],
+          ),
+          actions: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PillButton(
+                  label: claiming ? 'Finding Hint…' : 'Claim Hint (10 Coins)',
+                  icon: Icons.lightbulb_rounded,
+                  onPressed: claiming
+                      ? null
+                      : () async {
+                          setDialogState(() => claiming = true);
+                          final rewards = ref.read(
+                            rewardBalanceProvider.notifier,
+                          );
+                          final success = await ref
+                              .read(gameControllerProvider(config).notifier)
+                              .requestHint(
+                                beforeApply: () => rewards.deductRewards(
+                                  RewardNotifier.hintCost,
+                                ),
+                                onAborted: () async {
+                                  await rewards.addRewards(
+                                    RewardNotifier.hintCost,
+                                  );
+                                },
+                              );
+                          if (!mounted || !dialogContext.mounted) return;
+                          if (success) {
+                            Navigator.of(dialogContext).pop();
+                          } else {
+                            setDialogState(() => claiming = false);
+                            showAppMessage(
+                              context,
+                              'Could not generate a hint. Your coins were not charged.',
+                            );
+                          }
+                        },
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                PillButton(
+                  label: 'Cancel',
+                  tone: ButtonTone.neutral,
+                  onPressed: claiming
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _coinBalanceRow(String label, BigInt amount) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+    child: Row(
+      children: [
+        Expanded(child: Text(label, style: AppTextStyles.caption)),
+        const Icon(
+          Icons.monetization_on_rounded,
+          color: AppColors.lime,
+          size: 18,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          '$amount Coins',
+          style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _watchRewardedAd() async {
+    BuildContext? loadingContext;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        loadingContext = context;
+        return const AlertDialog(
+          content: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: AppSpacing.md),
+              Text('Loading ad…'),
+            ],
+          ),
+        );
+      },
+    );
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    try {
+      final result = await ref.read(rewardedAdsProvider).showRewarded();
+      if (!mounted) return;
+      if (result == RewardedAdResult.earned) {
+        await ref
+            .read(rewardBalanceProvider.notifier)
+            .addRewards(RewardNotifier.rewardedAdCoins);
+      }
+      if (!mounted) return;
+      if (loadingContext?.mounted == true) Navigator.of(loadingContext!).pop();
+      switch (result) {
+        case RewardedAdResult.earned:
+          showAppMessage(
+            context,
+            '10 coins added. Tap Hint again to purchase a hint.',
+          );
+        case RewardedAdResult.skipped:
+          showAppMessage(context, 'Watch the full ad to earn coins.');
+        case RewardedAdResult.unavailable:
+          showAppMessage(
+            context,
+            'A rewarded ad is unavailable right now. Please try again shortly.',
+          );
+        case RewardedAdResult.failed:
+          showAppMessage(
+            context,
+            'The ad could not be shown. Please try again.',
+          );
+      }
+    } catch (error) {
+      if (loadingContext?.mounted == true) Navigator.of(loadingContext!).pop();
+      if (mounted) {
+        showAppMessage(
+          context,
+          'The ad could not be loaded. Please try again.',
+        );
+      }
+    }
   }
 
   Future<void> _openMenu() async {
@@ -324,7 +549,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       final ok = await showConfirmDialog(
         context,
         title: config.vsComputer ? 'Resign?' : '${side.label} resigns?',
-        message: config.vsComputer ? 'The computer will win this game.' : '${side.opposite.label} will win this game.',
+        message: config.vsComputer
+            ? 'The computer will win this game.'
+            : '${side.opposite.label} will win this game.',
         confirmLabel: 'Resign',
         destructive: true,
       );
@@ -340,7 +567,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       final accepted = await showConfirmDialog(
         context,
         title: 'Draw offer',
-        message: '${side.label} offers a draw.\n${side.opposite.label}, do you accept?',
+        message:
+            '${side.label} offers a draw.\n${side.opposite.label}, do you accept?',
         confirmLabel: 'Accept',
         cancelLabel: 'Decline',
       );
@@ -371,12 +599,24 @@ class _MessageLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final outcome = game.outcome;
     final (text, color) = switch (outcome) {
-      GameOutcome(:final winner?, :final reason) => ('${reason.label} · ${winner.label} wins', AppColors.lime),
+      GameOutcome(:final winner?, :final reason) => (
+        '${reason.label} · ${winner.label} wins',
+        AppColors.lime,
+      ),
       GameOutcome(:final reason) => ('${reason.label} · Draw', AppColors.lime),
-      null when game.inCheck => ('${game.turn.label} king is in check', AppColors.red),
+      null when game.inCheck => (
+        '${game.turn.label} king is in check',
+        AppColors.red,
+      ),
       null when notice != null => (notice!, AppColors.textPrimary),
-      null when game.hint != null => ('Hint: ${game.hint!.san}', AppColors.pink),
-      null when game.hintLoading => ('Looking for a good move…', AppColors.textSecondary),
+      null when game.hint != null => (
+        'Hint: ${game.hint!.san}',
+        AppColors.pink,
+      ),
+      null when game.hintLoading => (
+        'Looking for a good move…',
+        AppColors.textSecondary,
+      ),
       null => ('', AppColors.textSecondary),
     };
     return SizedBox(
@@ -386,14 +626,17 @@ class _MessageLine extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
-        style: AppTextStyles.caption.copyWith(color: color, fontWeight: FontWeight.w700),
+        style: AppTextStyles.caption.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
 }
 
 /// Draw / Hint / Resign under the board. Hint is left out where the level
-/// allows none (Hard, two players) and shows the hints left on Medium.
+/// disallows hints (two-player games).
 class _GameControls extends StatelessWidget {
   const _GameControls({
     super.key,
@@ -410,8 +653,6 @@ class _GameControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final left = game.hintsLeft;
-    final hintLabel = left == null ? 'Hint' : 'Hint ($left)';
     return Row(
       children: [
         Expanded(
@@ -427,7 +668,7 @@ class _GameControls extends StatelessWidget {
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: PillButton(
-              label: hintLabel,
+              label: 'Hint',
               icon: Icons.lightbulb_rounded,
               tone: ButtonTone.secondary,
               compact: true,

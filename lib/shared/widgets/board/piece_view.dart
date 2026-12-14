@@ -14,12 +14,19 @@ class PieceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SvgPicture.asset(
-      AppAssets.piece(piece, set: set),
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      semanticsLabel: '${piece.side.label} ${piece.kind.label}',
+    // The SVGs use a square canvas for alignment, but their silhouettes leave
+    // quite a bit of horizontal space unused. Widen the artwork consistently
+    // so every piece set reads more clearly on the board.
+    return Transform.scale(
+      alignment: Alignment.center,
+      scaleX: 1.22,
+      child: SvgPicture.asset(
+        AppAssets.piece(piece, set: set),
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        semanticsLabel: '${piece.side.label} ${piece.kind.label}',
+      ),
     );
   }
 }

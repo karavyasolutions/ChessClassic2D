@@ -116,7 +116,14 @@ def wood_board(light_pair, dark_pair, seed):
             ox, oy = rng.randrange(SQ * 3), rng.randrange(SQ * 3)
             tile = src.crop((ox, oy, ox + SQ, oy + SQ))
             board.paste(tile, (col * SQ, row * SQ))
-    return inlay_edges(board, 0.10)
+    # Remove the dark, hairline seams between the tiles without softening the
+    # alternating square pattern or the wood grain.
+    for edge in range(SQ, SIZE, SQ):
+        board.paste(board.crop((0, edge - 4, SIZE, edge - 3)).resize((SIZE, 3), Image.NEAREST), (0, edge - 3))
+        board.paste(board.crop((0, edge + 3, SIZE, edge + 4)).resize((SIZE, 3), Image.NEAREST), (0, edge))
+        board.paste(board.crop((edge - 4, 0, edge - 3, SIZE)).resize((3, SIZE), Image.NEAREST), (edge - 3, 0))
+        board.paste(board.crop((edge + 3, 0, edge + 4, SIZE)).resize((3, SIZE), Image.NEAREST), (edge, 0))
+    return board
 
 
 def inlay_edges(board, strength):
@@ -270,7 +277,7 @@ def main():
     }
     for name, make in jobs.items():
         img = make().filter(ImageFilter.SMOOTH_MORE) if "glass" not in name else make()
-        img.save(os.path.join(out, name), quality=86, optimize=True, progressive=True)
+        img.save(os.path.join(out, name), quality=95, optimize=True, progressive=True)
         print(f"wrote {name} ({os.path.getsize(os.path.join(out, name)) // 1024} KB)")
 
 

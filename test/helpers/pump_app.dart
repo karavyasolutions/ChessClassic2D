@@ -2,8 +2,11 @@ import 'package:chess_game/app.dart';
 import 'package:chess_game/chess/engine/chess_engine.dart';
 import 'package:chess_game/chess/rules/bishop_rules.dart';
 import 'package:chess_game/core/services/sound_service.dart';
+import 'package:chess_game/core/services/ads_service.dart';
 import 'package:chess_game/features/game/controller/game_controller.dart';
 import 'package:chess_game/features/settings/providers/settings_providers.dart';
+import 'package:chess_game/features/rewards/providers/reward_providers.dart';
+import 'package:chess_game/shared/widgets/board/board_illustration.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +81,7 @@ Future<ProviderContainer> pumpChessApp(
   bool skipSplash = true,
   FakeEngine? engine,
   FakeSoundPlayer? sounds,
+  RewardedAds? rewardedAds,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -93,8 +97,10 @@ Future<ProviderContainer> pumpChessApp(
         sharedPreferencesProvider.overrideWithValue(sharedPrefs),
         chessEngineProvider.overrideWithValue(engine ?? FakeEngine()),
         soundPlayerProvider.overrideWithValue(sounds ?? FakeSoundPlayer()),
+        if (rewardedAds != null) rewardedAdsProvider.overrideWithValue(rewardedAds),
         clockTimeSourceProvider.overrideWithValue(testTime.call),
         minThinkTimeProvider.overrideWithValue(const Duration(milliseconds: 50)),
+        idleAnimationsProvider.overrideWithValue(false),
       ],
       child: const ChessApp(),
     ),

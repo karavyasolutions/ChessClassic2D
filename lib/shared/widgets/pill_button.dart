@@ -110,9 +110,6 @@ class _PillButtonState extends ConsumerState<PillButton> {
                   : gradient == null
                       ? Border.all(color: AppColors.outline)
                       : null,
-              boxShadow: gradient != null && !_pressed
-                  ? [BoxShadow(color: tone.glow.withValues(alpha: 0.26), offset: const Offset(0, 3), blurRadius: 14)]
-                  : null,
             ),
             alignment: Alignment.center,
             child: Row(

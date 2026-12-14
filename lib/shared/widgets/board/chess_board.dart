@@ -194,7 +194,7 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
         final maxSide = constraints.biggest.shortestSide;
         final theme = widget.theme;
         final framed = widget.showBorder && theme.frame != null;
-        // Wide frames (wood, marble) carry the coordinates; others are a
+        // Wide frames (wood, coffee) carry the coordinates; others are a
         // thin edge.
         final wideFrame = framed && theme.hasWideFrame;
         final border = wideFrame

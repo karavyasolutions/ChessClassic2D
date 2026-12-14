@@ -58,11 +58,11 @@ void main() {
       await pumpChessApp(tester);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Exit Chess?'), findsOneWidget);
+      expect(find.text('Exit Chess Classic 2D?'), findsOneWidget);
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.text('Exit Chess?'), findsNothing);
+      expect(find.text('Exit Chess Classic 2D?'), findsNothing);
       expect(find.byType(HomeScreen), findsOneWidget);
     });
 
@@ -186,12 +186,12 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('settings.sound'), isFalse);
 
-    // Board theme: Walnut by default; picking Marble saves it at once.
+    // Board theme: Walnut by default; picking Coffee saves it at once.
     expect(container.read(settingsProvider).boardTheme, BoardTheme.walnut);
-    await tester.tap(find.byKey(const ValueKey('theme-marble')));
+    await tester.tap(find.byKey(const ValueKey('theme-coffee')));
     await tester.pumpAndSettle();
-    expect(container.read(settingsProvider).boardTheme, BoardTheme.marble);
-    expect(prefs.getString('settings.boardThemeId'), 'marble');
+    expect(container.read(settingsProvider).boardTheme, BoardTheme.coffee);
+    expect(prefs.getString('settings.boardThemeId'), 'coffee');
 
     await tester.ensureVisible(find.text('Privacy Policy'));
     await tester.tap(find.text('Privacy Policy'));

@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Generates Android launcher icons (adaptive + legacy) and web icons.
+"""Generates Android, iOS and web launcher icons.
 
-Input: a square transparent foreground PNG (ideally 1024x1024) whose content
-sits inside the central 66% (adaptive-icon safe zone), plus a background
-colour. Requires Pillow.
+Input: a square image used as the app's icon artwork. Requires Pillow.
 
 Usage:
   python3 tool/generate_launcher_icons.py \
-      [--foreground assets/icons/launcher_foreground.png] [--background "#151137"]
+      [--source assets/logos/logo.jpeg] [--background "#2B160C"]
 
-To switch to the final icon: export its foreground layer as a PNG, run this
-script with --foreground pointing at it, and rebuild. No code changes needed.
+The source art is reused for app stores, Android adaptive icons and web icons.
 """
 import argparse
+import json
 import os
 
 from PIL import Image, ImageDraw
@@ -45,13 +43,6 @@ def rounded(img, radius_ratio=0.18):
     return out
 
 
-def legacy_from(full):
-    """Legacy icons show the adaptive icon's central 72/108 area."""
-    w = full.size[0]
-    inset = int(w * (ADAPTIVE_DP - 72) / 2 / ADAPTIVE_DP)
-    return full.crop((inset, inset, w - inset, w - inset))
-
-
 def write(img, path, size):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.resize((size, size), Image.LANCZOS).save(path, optimize=True)
@@ -59,19 +50,26 @@ def write(img, path, size):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--foreground", default=os.path.join(ROOT, "assets", "icons", "launcher_foreground.png"))
-    parser.add_argument("--background", default="#151137")
+    parser.add_argument("--source", default=os.path.join(ROOT, "assets", "logos", "logo.jpeg"))
+    parser.add_argument("--background", default="#2B160C")
     args = parser.parse_args()
 
-    fg = Image.open(args.foreground).convert("RGBA")
+    fg = Image.open(args.source).convert("RGBA")
     bg = hex_to_rgba(args.background)
     full = composite(fg, bg)
-    legacy = rounded(legacy_from(full))
+    legacy = rounded(full)
 
     for name, scale in DENSITIES.items():
         folder = os.path.join(RES, f"mipmap-{name}")
         write(legacy, os.path.join(folder, "ic_launcher.png"), round(LEGACY_DP * scale))
         write(fg, os.path.join(folder, "ic_launcher_foreground.png"), round(ADAPTIVE_DP * scale))
+
+    # iOS app icon catalog.
+    icon_set = os.path.join(ROOT, "ios", "Runner", "Assets.xcassets", "AppIcon.appiconset")
+    catalog = json.load(open(os.path.join(icon_set, "Contents.json"), encoding="utf-8"))
+    for entry in catalog["images"]:
+        pixels = round(float(entry["size"].split("x")[0]) * float(entry["scale"].rstrip("x")))
+        write(full, os.path.join(icon_set, entry["filename"]), pixels)
 
     anydpi = os.path.join(RES, "mipmap-anydpi-v26")
     os.makedirs(anydpi, exist_ok=True)

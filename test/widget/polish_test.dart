@@ -128,10 +128,10 @@ void main() {
       expect(sets(), {'staunton'});
 
       final container = ProviderScope.containerOf(tester.element(find.byType(GameScreen)));
-      container.read(settingsProvider.notifier).update((s) => s.copyWith(boardThemeId: BoardTheme.midnightGlass.id));
+      container.read(settingsProvider.notifier).update((s) => s.copyWith(boardThemeId: BoardTheme.tournament.id));
       await tester.pumpAndSettle();
-      expect(texture(), 'assets/boards/midnight_glass.jpg');
-      expect(sets(), {'classic'});
+      expect(texture(), 'assets/boards/tournament.jpg');
+      expect(sets(), {'staunton'});
 
       container.read(settingsProvider.notifier).update((s) => s.copyWith(boardThemeId: BoardTheme.walnut.id));
       await tester.pumpAndSettle();

@@ -31,18 +31,15 @@ void main() {
     expect(BoardTheme.byId(null), BoardTheme.defaultTheme);
   });
 
-  test('the themes are Walnut, Marble, Tournament and Midnight Glass, all textured', () {
-    expect(BoardTheme.all.map((t) => t.id), ['walnut', 'marble', 'tournament', 'midnight_glass']);
-    expect(BoardTheme.all.every((t) => t.texture != null), isTrue);
-    // Only the wood and marble boards have a wide frame with coordinates.
-    expect(BoardTheme.all.where((t) => t.hasWideFrame).map((t) => t.id), unorderedEquals(['walnut', 'marble']));
+  test('themes are Walnut, Coffee and Tournament', () {
+    expect(BoardTheme.all.map((t) => t.id), ['walnut', 'coffee', 'tournament']);
+    expect(BoardTheme.all.where((t) => t.hasWideFrame).map((t) => t.id), unorderedEquals(['walnut', 'coffee']));
   });
 
-  test('wood, marble and tournament boards use the Staunton pieces', () {
-    for (final t in [BoardTheme.walnut, BoardTheme.marble, BoardTheme.tournament]) {
+  test('all available boards use the Staunton pieces', () {
+    for (final t in BoardTheme.all) {
       expect(t.pieceSet, 'staunton', reason: t.id);
     }
-    expect(BoardTheme.midnightGlass.pieceSet, 'classic');
   });
 
   test('every board image exists, is bundled, and boards are square', () {

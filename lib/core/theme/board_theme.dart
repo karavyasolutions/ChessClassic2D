@@ -85,22 +85,6 @@ class BoardTheme {
 
   Color labelOn(bool lightSquare) => coordinateColor ?? (lightSquare ? darkSquare : this.lightSquare);
 
-  /// Dark frosted glass with a cyan edge light; fits the Neon Pop look.
-  static const midnightGlass = BoardTheme(
-    id: 'midnight_glass',
-    name: 'Midnight',
-    lightSquare: Color(0xFF3B3577),
-    darkSquare: Color(0xFF1A1739),
-    pieceSet: 'classic',
-    texture: 'assets/boards/midnight_glass.jpg',
-    glow: Color(0x8022D3EE),
-    selected: Color(0x8CB5F23D),
-    lastMove: Color(0x66FF4FA3),
-    legalMove: Color(0x9922D3EE),
-    hint: Color(0x99FFCF4D),
-    coordinateColor: Color(0xB3B4AED6),
-  );
-
   /// Maple and walnut squares in a thick walnut frame.
   static const walnut = BoardTheme(
     id: 'walnut',
@@ -121,26 +105,6 @@ class BoardTheme {
     coordinateColor: Color(0xFFEBD3A8),
   );
 
-  /// White and green marble tiles in a polished green marble frame.
-  static const marble = BoardTheme(
-    id: 'marble',
-    name: 'Marble',
-    lightSquare: Color(0xFFEEEBE5),
-    darkSquare: Color(0xFF24493F),
-    pieceSet: 'staunton',
-    texture: 'assets/boards/marble.jpg',
-    frame: Color(0xFF18332C),
-    frameTexture: 'assets/boards/marble_frame.jpg',
-    frameWidth: 0.04,
-    radius: 8,
-    glow: Color(0x4D2EE59D),
-    selected: Color(0x99B5F23D),
-    lastMove: Color(0x73FFD54A),
-    legalMove: Color(0x66081A15),
-    hint: Color(0x8CFF4FA3),
-    coordinateColor: Color(0xFFDDEBE3),
-  );
-
   /// Green and buff vinyl, like a club tournament board.
   static const tournament = BoardTheme(
     id: 'tournament',
@@ -157,7 +121,25 @@ class BoardTheme {
     hint: Color(0x8C4F7CFF),
   );
 
-  static const all = <BoardTheme>[walnut, marble, tournament, midnightGlass];
+  /// Smooth coffee and cream squares in a simple espresso frame.
+  static const coffee = BoardTheme(
+    id: 'coffee',
+    name: 'Coffee',
+    lightSquare: Color(0xFFE7C99A),
+    darkSquare: Color(0xFF75452B),
+    pieceSet: 'staunton',
+    frame: Color(0xFF3A1E0E),
+    frameWidth: 0.04,
+    radius: 8,
+    glow: Color(0x00FFFFFF),
+    selected: Color(0x99E9BD61),
+    lastMove: Color(0x80FFD16A),
+    legalMove: Color(0x66401F0C),
+    hint: Color(0x99D98549),
+    coordinateColor: Color(0xFFFFE8BC),
+  );
+
+  static const all = <BoardTheme>[walnut, coffee, tournament];
 
   static const defaultTheme = walnut;
 

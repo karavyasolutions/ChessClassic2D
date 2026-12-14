@@ -64,7 +64,6 @@ class StatusBanner extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: kind.color,
                     shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: kind.color, blurRadius: 6)],
                   ),
                 ),
                 const SizedBox(width: 8),

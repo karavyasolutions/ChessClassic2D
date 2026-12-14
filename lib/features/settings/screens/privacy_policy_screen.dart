@@ -30,21 +30,16 @@ class PrivacyPolicyScreen extends StatelessWidget {
           'responsible for third-party advertisements, products, services or external links.',
     ),
     (
-      '3. In-App Purchases',
-      'This application may offer optional in-app purchases. All purchases are subject to the applicable '
-          "platform's payment, refund and cancellation policies. Please review purchases carefully before confirming.",
-    ),
-    (
-      '4. Privacy',
+      '3. Privacy',
       'We respect your privacy. The application or its third-party partners may collect certain information for '
           'advertising, analytics and app functionality, as described in the applicable privacy policy.',
     ),
     (
-      '5. No Guarantee',
+      '4. No Guarantee',
       'We do not guarantee uninterrupted, error-free operation or availability of the application. We are not '
           'liable for technical issues, device problems or data loss, to the extent permitted by law.',
     ),
-    ('6. Acceptance', 'By using this application, you agree to this disclaimer and applicable terms.'),
+    ('5. Acceptance', 'By using this application, you agree to this disclaimer and applicable terms.'),
   ];
 
   static const closing = 'Thank you for playing! Enjoy responsibly.';

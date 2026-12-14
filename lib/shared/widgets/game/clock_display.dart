@@ -51,7 +51,6 @@ class ClockDisplay extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(12),
-          boxShadow: active ? [BoxShadow(color: bg.withValues(alpha: 0.45), blurRadius: 14)] : null,
         ),
         child: Text(formatClock(remaining), style: AppTextStyles.clock.copyWith(color: fg)),
       ),

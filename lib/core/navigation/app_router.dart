@@ -9,6 +9,7 @@ import '../../features/new_game/screens/new_game_screen.dart';
 import '../../features/result/game_result.dart';
 import '../../features/result/screens/result_screen.dart';
 import '../../features/review/screens/review_screen.dart';
+import '../../features/rewards/screens/rewards_screen.dart';
 import '../../features/settings/screens/privacy_policy_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/splash/screens/splash_screen.dart';
@@ -66,6 +67,7 @@ GoRouter createAppRouter() => GoRouter(
     _route(Routes.howToPlay, (_) => const HowToPlayScreen()),
     _route(Routes.tutorial, (_) => const HowToPlayScreen(firstLaunch: true)),
     _route(Routes.settings, (_) => const SettingsScreen()),
+    _route(Routes.rewards, (_) => const RewardsScreen()),
     _route(Routes.privacyPolicy, (_) => const PrivacyPolicyScreen()),
     GoRoute(
       path: Routes.result,

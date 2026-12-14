@@ -267,12 +267,11 @@ void main() {
       }
     });
 
-    testWidgets('Medium shows the hints left; Hard has no Hint button', (tester) async {
-      await openGame(tester, vs(Difficulty.medium));
-      expect(find.text('Hint (3)'), findsOneWidget);
-
-      await openGame(tester, vs(Difficulty.hard));
-      expect(find.textContaining('Hint'), findsNothing);
+    testWidgets('every difficulty has the Hint button, Hard included', (tester) async {
+      for (final d in Difficulty.values) {
+        await openGame(tester, vs(d));
+        expect(find.text('Hint'), findsOneWidget, reason: d.label);
+      }
       expect(find.text('Draw'), findsOneWidget);
       expect(find.text('Resign'), findsOneWidget);
     });
@@ -284,14 +283,15 @@ void main() {
 
     testWidgets('Hint highlights a move and names it; moving clears it', (tester) async {
       final engine = FakeEngine()..script[startPlacement] = 'g1f3';
-      await openGame(tester, vs(Difficulty.medium), engine: engine);
-      await tester.tap(find.text('Hint (3)'));
+      await openGame(tester, vs(Difficulty.medium), engine: engine, coins: 10);
+      await tester.tap(find.text('Hint'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Claim Hint (10 Coins)'));
       await tester.pumpAndSettle();
 
       expect(board(tester).highlights.hintFrom, Square.parse('g1'));
       expect(board(tester).highlights.hintTo, Square.parse('f3'));
       expect(find.text('Hint: Nf3'), findsOneWidget);
-      expect(find.text('Hint (2)'), findsOneWidget);
 
       await tapMove(tester, 'g1', 'f3');
       expect(board(tester).highlights.hintFrom, isNull);

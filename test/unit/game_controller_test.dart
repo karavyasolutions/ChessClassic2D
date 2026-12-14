@@ -377,9 +377,8 @@ void main() {
     }
 
     group('hints', () {
-      test('shows the engine move with its SAN and counts it', () async {
+      test('shows the engine move with its SAN', () async {
         final (c, sub) = open(vs(Difficulty.medium));
-        expect(sub.read().hintsLeft, 3);
         final hint = c.requestHint();
         expect(sub.read().hintLoading, isTrue);
         expect(engine.pending.single.request.strength.randomMarginCp, 0, reason: 'hints play their best');
@@ -388,8 +387,6 @@ void main() {
         final s = sub.read();
         expect(s.hint?.move.uci, 'g1f3');
         expect(s.hint?.san, 'Nf3');
-        expect(s.hintsUsed, 1);
-        expect(s.hintsLeft, 2);
         expect(s.canRequestHint, isFalse, reason: 'one hint at a time');
       });
 
@@ -403,7 +400,7 @@ void main() {
         expect(sub.read().canRequestHint, isTrue);
       });
 
-      test('Medium allows three hints per game', () async {
+      test('no per-game limit: a fourth hint in one game still works', () async {
         final (c, sub) = open(vs(Difficulty.medium));
         for (final (from, to, reply) in [('e2', 'e4', 'e7e5'), ('g1', 'f3', 'b8c6'), ('f1', 'c4', 'g8f6')]) {
           final hint = c.requestHint();
@@ -411,17 +408,18 @@ void main() {
           await hint;
           await exchange(c, from, to, reply);
         }
-        expect(sub.read().hintsLeft, 0);
-        expect(sub.read().canRequestHint, isFalse);
-        final before = engine.requests;
-        await c.requestHint();
-        expect(engine.requests, before, reason: 'no fourth hint');
+        expect(sub.read().canRequestHint, isTrue);
+        final hint = c.requestHint();
+        engine.reply('a2a3');
+        expect(await hint, isTrue);
       });
 
-      test('Beginner and Easy are unlimited; Hard and two players have none', () {
-        expect(open(vs(Difficulty.beginner)).$2.read().hintsLeft, isNull);
-        expect(open(vs(Difficulty.easy)).$2.read().hintsLeft, isNull);
-        expect(open(vs(Difficulty.hard)).$2.read().hintsAllowed, isFalse);
+      test('hints at every difficulty, including Hard; two players have none', () {
+        for (final d in Difficulty.values) {
+          final s = open(vs(d)).$2.read();
+          expect(s.hintsAllowed, isTrue, reason: d.label);
+          expect(s.canRequestHint, isTrue, reason: d.label);
+        }
         expect(open(config()).$2.read().hintsAllowed, isFalse);
       });
 
@@ -441,7 +439,6 @@ void main() {
         await hint;
         expect(engine.cancels, greaterThan(0));
         expect(sub.read().hint, isNull);
-        expect(sub.read().hintsUsed, 0);
         expect(sub.read().hintLoading, isFalse);
       });
 
@@ -451,8 +448,31 @@ void main() {
         engine.reply('e2e5');
         await hint;
         expect(sub.read().hint, isNull);
-        expect(sub.read().hintsUsed, 0);
         expect(sub.read().canRequestHint, isTrue);
+      });
+
+      test('paid hint charges only after a valid hint is generated', () async {
+        final (c, sub) = open(vs(Difficulty.medium));
+        var charged = false;
+        final hint = c.requestHint(beforeApply: () async {
+          charged = true;
+          return true;
+        });
+        engine.reply('e2e5');
+
+        expect(await hint, isFalse);
+        expect(charged, isFalse);
+        expect(sub.read().hint, isNull);
+      });
+
+      test('rapid paid hint requests create only one engine request', () async {
+        final (c, _) = open(vs(Difficulty.medium));
+        final first = c.requestHint(beforeApply: () async => true);
+        final second = await c.requestHint(beforeApply: () async => true);
+        expect(second, isFalse);
+        expect(engine.pending, hasLength(1));
+        engine.reply('g1f3');
+        expect(await first, isTrue);
       });
     });
 
@@ -591,7 +611,7 @@ void main() {
       now += const Duration(seconds: 20);
       c.restart();
       expect(sub.read().hint, isNull);
-      expect(sub.read().hintsLeft, 3);
+      expect(sub.read().canRequestHint, isTrue);
       expect(c.elapsed, Duration.zero);
     });
   });

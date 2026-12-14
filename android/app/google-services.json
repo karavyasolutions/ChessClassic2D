@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "723764555873",
+    "project_id": "chessclassic2d",
+    "storage_bucket": "chessclassic2d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:723764555873:android:e74d55a65ef48c12bf3a20",
+        "android_client_info": {
+          "package_name": "com.karavyasolutions.chessclassic2d"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyArSco_B35BV0qe-VhLQdGPaJJnKHRSvnw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
